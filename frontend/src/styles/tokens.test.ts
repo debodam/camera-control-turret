@@ -13,5 +13,6 @@ test("no colours outside tokens.css", () => {
       (text.match(/#[0-9a-f]{3,8}\b|\b(?:rgb|hsl)a?\(/gi) ?? []).map((m) => `${path}: ${m}`),
     );
   expect(Object.keys(sources).length).toBeGreaterThan(10);
+  expect(sources["/src/styles/console.css"]).not.toBe("");
   expect(offenders).toEqual([]);
 });

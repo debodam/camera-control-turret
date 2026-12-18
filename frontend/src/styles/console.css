@@ -59,6 +59,8 @@ p {
     var(--console-h) - var(--topbar-h) - var(--control-h) - var(--panorama-h) - 3 * var(--space-3) -
       var(--space-2)
   );
+  display: flex;
+  flex-direction: column;
   width: min(100%, calc(var(--feed-max-h) * 16 / 9));
   margin: var(--space-3) auto;
 }
@@ -230,6 +232,7 @@ p {
 .feed {
   position: relative;
   display: grid;
+  flex: none;
   place-items: center;
   aspect-ratio: 16 / 9;
   background: var(--feed-bg);
@@ -267,6 +270,7 @@ p {
 
 .control-row {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
   height: var(--control-h);
@@ -307,7 +311,8 @@ p {
 }
 
 .panorama {
-  height: var(--panorama-h);
+  flex: 1 0 auto;
+  min-height: var(--panorama-h);
 }
 
 .tracks {
