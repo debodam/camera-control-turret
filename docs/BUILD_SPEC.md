@@ -118,6 +118,7 @@ DONE WHEN: stopping and restarting the backend shows the disconnect and recovers
 Decisions:
 - `config.py` holds the camera index, camera name "Osmo Pocket 3" (sent as `cam.name`), capture size 1920 x 1080, JPEG quality 80, retry interval 2 s and lost timeout 2 s.
 - Camera selection by name: the backend only opens a camera whose reported device name contains `camera_name_match` in `config.py` ("Pocket 3" for now). It never falls back to another camera, so it can't silently stream the MacBook's built-in camera. The opened device's name is logged in the event log. When the Arducam arrives, changing `camera_name_match` is the whole swap.
+- An iPhone through Continuity Camera is an allowed test camera (set `camera_name_match` to the name it reports). Use it wired, held still in landscape (a proper mount isn't needed, propping it against something works), locked, with Center Stage and other video effects off: Center Stage pans and zooms the picture by itself, which fights the turret, zoom and detection. The Pocket 3 is still needed for the 5A gimbal test.
 - The helper script is `backend/tools/list_cameras.py`. It lists each index that opens, its default resolution and what it reports after requesting 1920 x 1080, and releases every camera it opens.
 - One background thread captures. It starts with the app and stops cleanly on shutdown, releasing the camera. Each new frame is JPEG-encoded once and shared by all stream clients. A client is never sent the same frame twice.
 - `cam.fps` is the number of frames captured in the last second. The CAM chip rounds it to a whole number. Focus view keeps one decimal.
@@ -203,7 +204,11 @@ Sweep, thermal, RF and airspace data, tracks data, Arduino, remote live control 
 
 # Phase 2: software only, during the India trip (3 weeks)
 
-Hardware available: the laptop and the Pocket 3. No controller, Arduino, servos or RTL-SDR. Everything runs on SimTurret, or on the Pocket 3 gimbal if 5A worked. Everything must run offline once the downloads below are done.
+Hardware available: the laptop and an iPhone as the camera (Continuity Camera, see Step 3). The Pocket 3, controller, Arduino, servos and RTL-SDR stay home. Everything runs on SimTurret, so the 5A Pocket 3 gimbal test happens before the trip or waits until you're back. The phone can't be used for anything else while it's the camera. Everything must run offline once the downloads below are done.
+
+iPhone in India: run it wired to the Mac, with cellular data off on the iPhone. Apple notes that during wireless Continuity Camera the iPhone may drop Wi-Fi and use cellular data instead, which would mean roaming charges. Zoom presets for the iPhone camera: 1x and 2x.
+
+Before leaving: run the 5A Pocket 3 gimbal test at home, since the Pocket 3 isn't travelling. Its result decides whether the Pocket 3 can stand in for the turret later, not the India work.
 
 **Order:** 9 Detection and tracks, 10 Thermal tab, 11 Panorama sweep. Same priority as the original plan (thermal before sweep). If time runs short, 11 slips to Phase 3.
 
