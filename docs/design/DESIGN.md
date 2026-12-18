@@ -56,6 +56,7 @@ Self-host them with the `@fontsource/inter` and `@fontsource/jetbrains-mono` npm
 
 ### Spacing
 Base unit 4. Panel padding 12. Gap between panels 12. Row padding inside lists 10 x 12.
+One stated exception: the gap between the feed and the control row is 8 px, so the left column fits 820 px exactly.
 
 ## 3. Layout (designed at 1440 x 820)
 
@@ -90,19 +91,27 @@ y=820  +------+------------------------------------------------+----------------
 
 Build it as one CSS grid: columns `72px 1fr 360px`, rows `56px 1fr`, 12 px gaps inside the content area. The feed keeps `aspect-ratio: 16 / 9`. The right column is a flex column with the four panel heights above (event log takes the rest). The pixel table is the target at 1440 x 820, not absolute positioning.
 
-Viewport rules: minimum supported width 1280. Wider screens give the extra width to the feed column. Below 1280 (phones, small tablets), show a short "Best viewed on a desktop" notice above a scaled-down console rather than a broken layout.
+Viewport rules:
+- The console fills the viewport height exactly. No page scroll.
+- The feed is the largest 16:9 box that fits the space left after the control row (44) and panorama (129) and their gaps. The control row and panorama match the feed's width. Any leftover width in the main column splits evenly on both sides of that stack, so it stays centred.
+- The right column stays 360 wide. Its panels keep their heights, and the event log takes whatever height is left.
+- Minimum supported viewport 1280 x 760. Below that, the page may scroll rather than squeeze panels.
+- Below 1280 wide (phones, small tablets), show a short "Best viewed on a desktop" notice above a scaled-down console rather than a broken layout.
 
 ## 4. Regions
 
 **Top bar.** Left: target icon (circle + crosshair) in ACCENT, "MISSION CONSOLE", and under it "SITE 01 / DESK TURRET" in TEXT_MUTED mono. Middle: status chips in order CAM, TURRET, SDR, ADS-B, INPUT. Right: UTC clock, local clock, REC indicator (red dot + elapsed time, only while recording).
 
-**Status chip.** Mono 11, 4 x 8 padding, 1 px border, radius 3. Four states:
+**Status chip.** Mono 11, 4 x 8 padding, 1 px border, radius 3. Five states:
 | State | Text | Border | Example |
 |---|---|---|---|
 | OK | OK | `#2B5D3A` | `CAM  OK  30 FPS` |
 | WARN | `#F5C26B` | `#6B5320` | `ADS-B  STALE 12 s` |
 | ERR | ERR | ERR | `CAM  LOST` |
 | OFF | TEXT_MUTED | BORDER_STRONG | `SDR  OFF` (not built yet) |
+| NEUTRAL | TEXT | BORDER_STRONG | `INPUT  KEYBOARD` (informational, no health meaning) |
+
+**Backend link lost.** When the live source loses the backend, an ERR chip `LINK  LOST` appears first in the chip row, and every other chip shows OFF until the link returns (their last values are no longer trustworthy). The feed shows NO SIGNAL. When the link returns, the LINK chip disappears and the chips refill from state.
 
 **Rail.** Six tabs, top to bottom: LIVE, THERMAL, SWEEP, RF, AIR, LOG. Each 56 x 52, icon 18 px above a 10 px label. Active tab: SURFACE_RAISED fill, 1 px ACCENT border, TEXT_BRIGHT. Inactive: transparent, TEXT_SECONDARY. Hover: BORDER_STRONG border.
 
@@ -116,6 +125,12 @@ Viewport rules: minimum supported width 1280. Wider screens give the extra width
 - No video: draw the feed background and a centred `NO SIGNAL` in TEXT_MUTED. Never a black hole.
 
 **Control row.** Buttons 44 px tall. Primary (Start sweep): ACCENT fill, ACCENT_INK text. Secondary (Recentre, Record, Snapshot): SURFACE_RAISED fill, BORDER_STRONG border. Right side: one mono status line in TEXT_MUTED, e.g. `OPERATOR IN CONTROL / SWEEP IDLE / LIMITS PAN ±20 TILT ±11`.
+
+**Interactive states** (all buttons, rail tabs, Ack):
+- Hover: border TEXT_MUTED. The primary button instead lightens to `#8AD8FA`.
+- Focus-visible: 2 px ACCENT outline with a 2 px offset. Mouse clicks don't show it, keyboard focus always does.
+- Pressed: fill one step darker (SURFACE for secondary, ACCENT for primary).
+- Disabled: TEXT_MUTED text, BORDER border, no hover, `cursor: not-allowed`.
 
 **Panels** (Tracks, RF, Airspace, Event log, Panorama). SURFACE fill, 1 px BORDER, 12 padding. Header row: title left (Inter SemiBold 12, letter-spaced), one mono meta value right in TEXT_MUTED.
 
