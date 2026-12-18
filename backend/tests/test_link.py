@@ -14,7 +14,8 @@ ALLOWED = {"origin": "http://localhost:5173"}
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
+def client(monkeypatch) -> Iterator[TestClient]:
+    monkeypatch.setattr(config, "CAMERA_LOST_S", 60)  # no camera events in these tests
     with TestClient(app) as client:
         yield client
 
@@ -78,13 +79,13 @@ def test_state_matches_the_contract(client):
         "type": "state",
         "links": {
             "backend": "OK",
-            "cam": "OFF",
+            "cam": "LOST",
             "turret": "OFF",
             "sdr": "OFF",
             "adsb": "OFF",
             "input": "KEYBOARD",
         },
-        "cam": {"fps": 0, "name": None, "zoom": 1.0},
+        "cam": {"fps": 0, "name": "Osmo Pocket 3", "zoom": 1.0},
         "turret": {
             "pan": 0,
             "tilt": 0,

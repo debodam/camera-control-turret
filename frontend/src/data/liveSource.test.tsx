@@ -77,7 +77,7 @@ test("a drop shows LINK LOST and is logged once, then the console recovers", () 
   render(<App source={new LiveSource()} />);
   FakeWebSocket.last.open();
   FakeWebSocket.last.send({ ...CONNECTED, links: { ...CONNECTED.links, cam: "OK" } });
-  expect(chips()).toContain("CAM OK");
+  expect(chips()).toContain("CAM OK 0 FPS");
 
   FakeWebSocket.last.drop();
   expect(chips()).toEqual(["LINK LOST", ...ALL_OFF]);
@@ -148,7 +148,7 @@ test("focus view shows LINK LOST too, with no crosshair", () => {
   render(<App source={new LiveSource()} />);
   FakeWebSocket.last.open();
   FakeWebSocket.last.send({ ...CONNECTED, links: { ...CONNECTED.links, cam: "OK" } });
-  expect(chips()).toEqual(["CAM OK", "TURRET OFF"]);
+  expect(chips()).toEqual(["CAM OK 0 FPS", "TURRET OFF"]);
   expect(document.querySelector(".crosshair")).toBeTruthy();
 
   FakeWebSocket.last.drop();

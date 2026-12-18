@@ -52,7 +52,7 @@ export function Console({
         <TopBar state={state} />
         <Rail active={activeTab} onSelect={onSelectTab} />
         <main className="main">
-          <Feed expandRef={expandRef} onExpand={onExpand} />
+          <Feed state={state} expandRef={expandRef} onExpand={onExpand} />
           <ControlRow state={state} />
           <Panorama />
         </main>

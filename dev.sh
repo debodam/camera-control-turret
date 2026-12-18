@@ -28,6 +28,7 @@ trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-(cd backend && exec .venv/bin/uvicorn app.main:app --reload --host "$BACKEND_HOST" --port "$BACKEND_PORT") &
+# The video stream never ends by itself, so shutdown only waits 1 s for it.
+(cd backend && exec .venv/bin/uvicorn app.main:app --reload --timeout-graceful-shutdown 1 --host "$BACKEND_HOST" --port "$BACKEND_PORT") &
 (cd frontend && exec node_modules/.bin/vite) &
 wait

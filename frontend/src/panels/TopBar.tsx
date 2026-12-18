@@ -1,3 +1,4 @@
+import { CamChip } from "../components/CamChip";
 import { Chip } from "../components/Chip";
 import { useClock } from "../components/useClock";
 import { LINK_LOST, type ConsoleState } from "../data/source";
@@ -13,7 +14,7 @@ function Clocks() {
 }
 
 export function TopBar({ state }: { state: ConsoleState }) {
-  const { backend, cam, turret, sdr, adsb, input } = state.links;
+  const { backend, turret, sdr, adsb, input } = state.links;
   return (
     <header className="topbar">
       <div className="brand">
@@ -37,7 +38,7 @@ export function TopBar({ state }: { state: ConsoleState }) {
       </div>
       <div className="chips">
         {backend === LINK_LOST && <Chip level="err">LINK LOST</Chip>}
-        <Chip level="off">{`CAM ${cam}`}</Chip>
+        <CamChip state={state} />
         <Chip level="off">{`TURRET ${turret}`}</Chip>
         <Chip level="off">{`SDR ${sdr}`}</Chip>
         <Chip level="off">{`ADS-B ${adsb}`}</Chip>
