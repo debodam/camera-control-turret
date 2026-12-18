@@ -53,6 +53,7 @@ Self-host them with the `@fontsource/inter` and `@fontsource/jetbrains-mono` npm
 | Readout / chip / log line | JetBrains Mono | 11 to 12 |
 | Key value (PAN, TILT) | JetBrains Mono SemiBold | 12 |
 | Rail tab label | Inter Medium | 10 |
+| Focus view clock | JetBrains Mono SemiBold | 15 |
 
 ### Spacing
 Base unit 4. Panel padding 12. Gap between panels 12. Row padding inside lists 10 x 12.
@@ -118,7 +119,7 @@ Viewport rules:
 **Feed.** Video scaled to fill 972 x 547, 1 px BORDER around it. HUD on top, every text item on a HUD_SCRIM backing:
 - Top left: `CAM 01 / <camera name>`, and under it the mode badge (DAY on `#E6F6FD` with dark text, NIGHT on `#2A2410` with `#F5C26B` text).
 - Top centre: heading tape for pan (ticks every 30 deg, current heading bright, ACCENT caret under it).
-- Centre: crosshair, four ACCENT strokes 2 px wide, 18 px long, 20 px gap in the middle.
+- Centre: crosshair, four ACCENT strokes 2 px wide, 18 px long, 20 px gap in the middle. The crosshair only shows while there is live video. With no video (NO SIGNAL, LINK LOST) it is hidden, in the console feed and in focus view.
 - Right edge, vertically centred: tilt ladder (+20, +10, current, -10, -20), current value bright with a caret.
 - Bottom left: PAN, TILT, SLEW, ZOOM readouts. Bottom right: command-to-movement latency.
 - Detections: 1.5 px WARN box, with a filled WARN label above it in dark text: `TRK-0007  PERSON  0.91`.
@@ -126,17 +127,26 @@ Viewport rules:
 
 **Control row.** Buttons 44 px tall. Primary (Start sweep): ACCENT fill, ACCENT_INK text. Secondary (Recentre, Record, Snapshot): SURFACE_RAISED fill, BORDER_STRONG border. Right side: one mono status line in TEXT_MUTED, e.g. `OPERATOR IN CONTROL / SWEEP IDLE / LIMITS PAN ±20 TILT ±11`.
 
+**Focus view.** A full-screen camera view for when the operator wants the picture, not the dashboard. It uses the layout of `console-foundation.png`.
+- Enter: an expand button in the feed's top-right corner (icon only, `aria-label="Focus view"`, 32 x 32, on HUD_SCRIM), or the F key.
+- Leave: a "Back to console" button (secondary style) or Esc.
+- The video fills the viewport at 16:9, letterboxed in BG. Top left: MISSION CONSOLE, then the CAM and TURRET chips. Top right, stacked right-aligned with 6 px gaps: local clock (Focus view clock role, 15 px), FPS, then the Back to console button. Centre: crosshair (hidden with no video). Bottom left: PAN and TILT. Bottom right: mode badge. Same scrim rule as the feed HUD.
+- The URL reflects it (`?view=focus`), so the browser back button and a refresh both land in the right view.
+- It is the same video stream and the same state, not a second connection. Keyboard and controller driving work identically in both views. The LINK LOST state shows here too.
+
 **Interactive states** (all buttons, rail tabs, Ack):
 - Hover: border TEXT_MUTED. The primary button instead lightens to `#8AD8FA`.
 - Focus-visible: 2 px ACCENT outline with a 2 px offset. Mouse clicks don't show it, keyboard focus always does.
 - Pressed: fill one step darker (SURFACE for secondary, ACCENT for primary).
 - Disabled: TEXT_MUTED text, BORDER border, no hover, `cursor: not-allowed`.
 
-**Panels** (Tracks, RF, Airspace, Event log, Panorama). SURFACE fill, 1 px BORDER, 12 padding. Header row: title left (Inter SemiBold 12, letter-spaced), one mono meta value right in TEXT_MUTED.
+**Panels** (Tracks, RF, Airspace, Event log, Panorama). SURFACE fill, 1 px BORDER, 12 padding. Header row: title left (Inter SemiBold 12, letter-spaced), one mono meta value right in TEXT_MUTED. The meta slot is always rendered, empty until its panel has a value ("3 ACTIVE", "8 STOPS"), so headers never shift when data arrives.
 
 **Track row.** 4 px colour bar on the left (WARN person/change, ERR RF, ACCENT aircraft). Line 1: ID and type in mono SemiBold, state on the right (NEW in WARN, ACK/INFO in TEXT_SECONDARY). Line 2: source / key values / age in TEXT_MUTED. NEW rows get a faint amber background `#17150E` and an Ack button.
 
 **Empty panel state.** Every panel exists from day one. A panel whose sensor isn't built yet shows its header and, centred in the body, a mono TEXT_MUTED line: `NO SOURCE`, plus a second line saying what will feed it (`RTL-SDR not connected`). This keeps the layout honest and makes the console look like a system with sensors coming online, not an unfinished app.
+
+Exception: the Event Log is not a sensor. Its empty state is a single centred mono TEXT_MUTED line, `No events yet`, with no NO SOURCE line.
 
 ## 5. Rules
 

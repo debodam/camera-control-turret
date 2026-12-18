@@ -20,6 +20,7 @@
   --warn-text: #f5c26b;
   --warn-border: #6b5320;
   --err: #f06a6a;
+  --night-bg: #2a2410;
   --hud-scrim: rgb(11 14 17 / 72%);
   --hud-scrim-strong: rgb(11 14 17 / 80%);
 
@@ -32,6 +33,7 @@
   --size-title: 12px;
   --size-name: 13px;
   --size-button: 14px;
+  --size-focus-clock: 15px;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -52,6 +54,7 @@
   --tab-w: 56px;
   --tab-h: 52px;
   --side-w: 360px;
+  --expand-size: 32px;
   --control-h: 44px;
   --panorama-h: 129px;
   --tracks-h: 200px;

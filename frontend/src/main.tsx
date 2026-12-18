@@ -9,12 +9,12 @@ import "./styles/console.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MockSource } from "./data/mockSource";
-import { Console } from "./layout/Console";
+import { App } from "./layout/App";
 
 const source = new MockSource();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Console source={source} />
+    <App source={source} />
   </StrictMode>,
 );

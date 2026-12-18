@@ -1,7 +1,13 @@
-export function EmptyState({ reason }: { reason: string }) {
+interface EmptyStateProps {
+  reason: string;
+  /** False for panels that aren't fed by a sensor, which leave out NO SOURCE. */
+  sensor?: boolean;
+}
+
+export function EmptyState({ reason, sensor = true }: EmptyStateProps) {
   return (
     <div className="empty-state mono muted">
-      <p>NO SOURCE</p>
+      {sensor && <p>NO SOURCE</p>}
       <p>{reason}</p>
     </div>
   );
