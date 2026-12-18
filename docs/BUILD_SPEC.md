@@ -106,10 +106,21 @@ DONE WHEN: stopping and restarting the backend shows the disconnect and recovers
 ## Step 3: Live video
 - Pocket 3 in USB webcam mode. A helper script lists camera indexes and resolutions.
 - Capture 1920 x 1080 on a background thread that keeps only the newest frame. Serve it as MJPEG at `/video.mjpg`.
-- The feed is an `<img crossorigin="anonymous">`, so the browser sends an `Origin` header. A plain `<img>` sends none and would be refused. `/video.mjpg` uses the same allowlist check as `/ws` and returns `Access-Control-Allow-Origin` for allowed origins. The header was confirmed in Chrome only, so check Safari and Firefox before relying on them.
+- The feed is an `<img crossorigin="anonymous">`, so the browser sends an `Origin` header. A plain `<img>` sends none and would be refused. `/video.mjpg` uses the same allowlist check as `/ws` and returns `Access-Control-Allow-Origin` for allowed origins. Works in Chrome and WebKit (Safari's engine). Firefox sends no `Origin` here, so it shows no video. It isn't supported.
 - Feed panel shows the stream. CAM chip from state: `CAM  OK  <fps> FPS` or `CAM  LOST`.
 - Camera unplugged: NO SIGNAL, retry every 2 s, recover on replug. Events logged.
 - Check the Pocket 3 feed is clean (no on-screen overlays). If not, turn them off on the camera, not in code.
+
+Decisions:
+- `config.py` holds the camera index, camera name "Osmo Pocket 3" (sent as `cam.name`), capture size 1920 x 1080, JPEG quality 80, retry interval 2 s and lost timeout 2 s.
+- The helper script is `backend/tools/list_cameras.py`. It lists each index that opens, its default resolution and what it reports after requesting 1920 x 1080, and releases every camera it opens.
+- One background thread captures. It starts with the app and stops cleanly on shutdown, releasing the camera. Each new frame is JPEG-encoded once and shared by all stream clients. A client is never sent the same frame twice.
+- `cam.fps` is the number of frames captured in the last second. The CAM chip rounds it to a whole number. Focus view keeps one decimal.
+- The cam link is OK while frames arrive and LOST after 2 s without one, including at startup with no camera. It is OFF only during LINK LOST.
+- The backend sends CAM events: "Camera connected" when frames start and on each recovery, "Camera lost" when it goes LOST. Once per transition, never per retry.
+- The `<img>` is mounted only while the link and cam are both OK. Otherwise NO SIGNAL. Each time cam becomes OK it remounts with a fresh query param. `object-fit: contain`, never stretched or cropped.
+- Focus view follows the same rule. Only one view is mounted at a time, so a console only ever has one stream open.
+- The crosshair shows only while the video is showing.
 
 DONE WHEN: 25+ FPS in the browser, unplug and replug recovers without restarting anything.
 

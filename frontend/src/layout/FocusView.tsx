@@ -1,8 +1,10 @@
 import type { MouseEventHandler, Ref } from "react";
 import { Button } from "../components/Button";
+import { CamChip } from "../components/CamChip";
 import { Chip } from "../components/Chip";
 import { Crosshair } from "../components/Crosshair";
 import { useClock } from "../components/useClock";
+import { Video } from "../components/Video";
 import { LINK_LOST, type ConsoleState } from "../data/source";
 
 interface FocusViewProps {
@@ -24,7 +26,10 @@ export function FocusView({ state, backRef, onBack }: FocusViewProps) {
     <main className="focus-view">
       <div className="focus-video">
         {state.links.cam === "OK" ? (
-          <Crosshair />
+          <>
+            <Video />
+            <Crosshair />
+          </>
         ) : (
           <p className="no-signal mono muted">NO SIGNAL</p>
         )}
@@ -33,7 +38,7 @@ export function FocusView({ state, backRef, onBack }: FocusViewProps) {
           <h1>MISSION CONSOLE</h1>
           <div className="hud-chips">
             {state.links.backend === LINK_LOST && <Chip level="err">LINK LOST</Chip>}
-            <Chip level="off">{`CAM ${state.links.cam}`}</Chip>
+            <CamChip state={state} />
             <Chip level="off">{`TURRET ${state.links.turret}`}</Chip>
           </div>
         </div>

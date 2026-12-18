@@ -1,24 +1,40 @@
 """FastAPI backend for the mission console."""
 
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Annotated
 
 import anyio
 from fastapi import (
     Depends,
     FastAPI,
+    Header,
     HTTPException,
     WebSocket,
     WebSocketDisconnect,
     WebSocketException,
     status,
 )
+from fastapi.responses import StreamingResponse
 from starlette.requests import HTTPConnection
 
 from app import config
-from app.state import ConsoleState, Event, EventChannel
+from app.state import Cam, ConsoleState, Event, EventChannel, Links
+from app.video.capture import Camera
 
-app = FastAPI(title="Mission Console")
 events = EventChannel()
+camera = Camera(on_event=lambda text: events.publish(Event(kind="CAM", text=text)))
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    camera.start()
+    yield
+    await camera.stop()
+
+
+app = FastAPI(title="Mission Console", lifespan=lifespan)
 
 
 def require_allowed_origin(connection: HTTPConnection) -> None:
@@ -35,9 +51,16 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def console_state() -> ConsoleState:
+    return ConsoleState(
+        links=Links(cam=camera.link),
+        cam=Cam(fps=camera.fps, name=config.CAMERA_NAME),
+    )
+
+
 async def send_states(websocket: WebSocket) -> None:
     while True:
-        await websocket.send_text(ConsoleState().model_dump_json())
+        await websocket.send_text(console_state().model_dump_json())
         await asyncio.sleep(1 / config.STATE_RATE_HZ)
 
 
@@ -65,3 +88,24 @@ async def console_link(websocket: WebSocket) -> None:
                 tasks.cancel_scope.cancel()
         except* WebSocketDisconnect:
             pass  # The console went away while a message was being sent.
+
+
+async def mjpeg() -> AsyncIterator[bytes]:
+    """The boundary follows each frame directly, so the browser shows it without waiting."""
+    yield b"--frame\r\n"
+    async for jpeg in camera.frames():
+        yield b"Content-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % len(jpeg)
+        yield jpeg + b"\r\n--frame\r\n"
+
+
+@app.get("/video.mjpg", dependencies=[Depends(require_allowed_origin)])
+async def video(origin: Annotated[str, Header()]) -> StreamingResponse:
+    return StreamingResponse(
+        mjpeg(),
+        media_type="multipart/x-mixed-replace; boundary=frame",
+        headers={
+            "Access-Control-Allow-Origin": origin,
+            "Vary": "Origin",
+            "Cache-Control": "no-store",
+        },
+    )

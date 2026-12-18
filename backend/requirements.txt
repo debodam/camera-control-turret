@@ -1,6 +1,8 @@
 fastapi
 uvicorn
 websockets
+opencv-python
+pyobjc-framework-AVFoundation
 pytest
 httpx
 ruff

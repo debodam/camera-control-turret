@@ -1,14 +1,17 @@
 import type { MouseEventHandler, Ref } from "react";
+import { Video } from "../components/Video";
+import type { ConsoleState } from "../data/source";
 
 interface FeedProps {
+  state: ConsoleState;
   expandRef: Ref<HTMLButtonElement>;
   onExpand: MouseEventHandler;
 }
 
-export function Feed({ expandRef, onExpand }: FeedProps) {
+export function Feed({ state, expandRef, onExpand }: FeedProps) {
   return (
     <section className="feed" aria-label="Live feed">
-      <p className="mono muted">NO SIGNAL</p>
+      {state.links.cam === "OK" ? <Video /> : <p className="mono muted">NO SIGNAL</p>}
       <button
         ref={expandRef}
         type="button"
