@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foundation HUD</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0E11}
+a{color:#4FC3F7}a:hover{color:#8AD8FA}
+</style>
+</helmet>
+<div style="background:#0B0E11;padding:20px;font-family:'JetBrains Mono',monospace;color:#D8DEE4;font-size:13px">
+<div style="max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:12px">
+<section aria-label="Pygame window, 1280 by 720" style="position:relative;aspect-ratio:16/9;background:#141A1F;border:1px solid #232A31;overflow:hidden">
+<div style="position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,0.025) 0 1px,transparent 1px 48px),repeating-linear-gradient(90deg,rgba(255,255,255,0.025) 0 1px,transparent 1px 48px)"></div>
+<div style="position:absolute;left:10%;bottom:0;width:24%;height:62%;background:#1B232A;border:1px solid #27323B"></div>
+<div style="position:absolute;right:14%;bottom:0;width:18%;height:34%;background:#1B232A;border:1px solid #27323B"></div>
+
+<div style="position:absolute;top:14px;left:14px;display:flex;flex-direction:column;gap:6px">
+<span style="background:rgba(11,14,17,0.78);padding:5px 9px;font-weight:600;letter-spacing:0.08em">MISSION CONSOLE</span>
+<div style="display:flex;gap:6px">
+<span style="background:rgba(11,14,17,0.78);padding:4px 8px;font-size:12px;color:#7EE2A0">CAM OK</span>
+<span style="background:rgba(11,14,17,0.78);padding:4px 8px;font-size:12px;color:#F5C26B">TURRET SIM</span>
+</div>
+</div>
+
+<div style="position:absolute;top:14px;right:14px;display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+<span style="background:rgba(11,14,17,0.78);padding:5px 9px;font-size:15px;font-weight:600">21:21:07</span>
+<span style="background:rgba(11,14,17,0.78);padding:4px 8px;font-size:12px;color:#B7C0C8">29.8 FPS</span>
+</div>
+
+<div style="position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px">
+<div style="position:absolute;left:31px;top:0;width:2px;height:22px;background:#4FC3F7"></div>
+<div style="position:absolute;left:31px;bottom:0;width:2px;height:22px;background:#4FC3F7"></div>
+<div style="position:absolute;top:31px;left:0;height:2px;width:22px;background:#4FC3F7"></div>
+<div style="position:absolute;top:31px;right:0;height:2px;width:22px;background:#4FC3F7"></div>
+</div>
+
+<div style="position:absolute;left:14px;right:14px;bottom:14px;display:flex;align-items:center;gap:8px">
+<span style="background:rgba(11,14,17,0.78);padding:6px 10px">PAN <b style="color:#FFFFFF">+012.4°</b></span>
+<span style="background:rgba(11,14,17,0.78);padding:6px 10px">TILT <b style="color:#FFFFFF">-004.0°</b></span>
+<span style="margin-left:auto;background:#E6F6FD;color:#0B0E11;padding:6px 10px;font-weight:600">DAY</span>
+</div>
+</section>
+<div style="display:flex;flex-wrap:wrap;gap:16px;font-size:11px;color:#8A949E">
+<span>Q / ESC quit</span><span>H toggle HUD</span><span>WASD / arrows move</span><span>SHIFT fast</span><span>C recentre</span><span>CLICK centre on point</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

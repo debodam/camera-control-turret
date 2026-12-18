@@ -1,0 +1,130 @@
+# Mission Console: Design Spec
+
+Source of truth for how the console looks. The images in this folder show the target:
+
+- `console-full.png`: the April target, every panel live.
+- `console-foundation.png`: the earlier video-only HUD idea (kept for reference, superseded by the shell-first plan).
+- `*.reference.html`: the design source. Use it for exact colours, sizes and copy. It is a design file, not app code.
+
+The console is built in **pygame**. Everything below is in pixels for a fixed **1440 x 820** window.
+
+## 1. Look
+
+Dark operator console. Calm by default, colour only where something needs attention.
+
+- One accent colour (cyan) for anything the operator controls or has selected.
+- Amber means new or needs attention. Red means anomaly or error. Green means healthy.
+- Readouts, IDs, numbers and timestamps are monospace. Panel titles and buttons are Inter.
+- No gradients, no rounded "card" look, no drop shadows. 1 px borders, 4 px corner radius at most.
+
+## 2. Tokens
+
+Put these in `console/theme.py`. Nothing else in the code hardcodes a colour or font size.
+
+### Colours
+| Name | Hex | Use |
+|---|---|---|
+| BG | `#0B0E11` | Window background |
+| SURFACE | `#0F1317` | Top bar, rail, panels |
+| SURFACE_RAISED | `#161C22` | Secondary buttons, feed background `#11171C` |
+| BORDER | `#232A31` | Panel borders, dividers |
+| BORDER_STRONG | `#2F3A45` | Button borders, neutral chips |
+| TEXT | `#D8DEE4` | Body text |
+| TEXT_BRIGHT | `#E6F6FD` | Key values (pan, tilt, active tab) |
+| TEXT_MUTED | `#8A949E` | Labels, timestamps, units |
+| TEXT_SECONDARY | `#B7C0C8` | Inactive tabs, secondary values |
+| ACCENT | `#4FC3F7` | Operator controls, crosshair, active tab border, primary button |
+| ACCENT_INK | `#06141B` | Text on an ACCENT button |
+| OK | `#7EE2A0` (border `#2B5D3A`) | Healthy link |
+| WARN | `#F5A524` text `#F5C26B` (border `#6B5320`) | New detection, stale link |
+| ERR | `#F06A6A` | Anomaly, lost link, REC dot |
+| HUD_SCRIM | `#0B0E11` at 72 to 80% alpha | Backing behind any text drawn over video |
+
+### Fonts
+Bundle the TTFs in `assets/fonts/` (both are SIL Open Font License, free to ship):
+- **Inter**: Regular 400, Medium 500, SemiBold 600
+- **JetBrains Mono**: Regular 400, Medium 500, SemiBold 600
+
+| Role | Font | Size |
+|---|---|---|
+| Panel title (e.g. TRACKS) | Inter SemiBold, letter-spaced | 12 |
+| Console name | Inter SemiBold | 13 |
+| Button | Inter Medium | 14 |
+| Readout / chip / log line | JetBrains Mono | 11 to 12 |
+| Key value (PAN, TILT) | JetBrains Mono SemiBold | 12 |
+| Rail tab label | Inter Medium | 10 |
+
+### Spacing
+Base unit 4. Panel padding 12. Gap between panels 12. Row padding inside lists 10 x 12.
+
+## 3. Layout (1440 x 820)
+
+```
+y=0    +--------------------------------------------------------------------------+
+       | TOP BAR  h=56                                                            |
+y=56   +------+------------------------------------------------+-----------------+
+       | RAIL | FEED            x=84  y=68  972 x 547 (16:9)   | TRACKS  h=200   |
+       | w=72 |                                                | x=1068 w=360    |
+       |      |                                                +-----------------+
+       |      |                                                | RF WATERFALL    |
+       |      |                                                | h=170           |
+       |      +------------------------------------------------+-----------------+
+       |      | CONTROL ROW  y=623  h=44                       | AIRSPACE h=190  |
+       |      +------------------------------------------------+-----------------+
+       |      | PANORAMA  y=679  h=129                         | EVENT LOG       |
+       |      |                                                | y=664 to 808    |
+y=820  +------+------------------------------------------------+-----------------+
+```
+
+| Region | x | y | w | h |
+|---|---|---|---|---|
+| Top bar | 0 | 0 | 1440 | 56 |
+| Rail | 0 | 56 | 72 | 764 |
+| Feed | 84 | 68 | 972 | 547 |
+| Control row | 84 | 623 | 972 | 44 |
+| Panorama | 84 | 679 | 972 | 129 |
+| Tracks | 1068 | 68 | 360 | 200 |
+| RF waterfall | 1068 | 280 | 360 | 170 |
+| Airspace | 1068 | 462 | 360 | 190 |
+| Event log | 1068 | 664 | 360 | 144 |
+
+Keep these numbers in one `layout.py` as named rects so a panel never computes its own position.
+
+## 4. Regions
+
+**Top bar.** Left: target icon (circle + crosshair) in ACCENT, "MISSION CONSOLE", and under it "SITE 01 / DESK TURRET" in TEXT_MUTED mono. Middle: status chips in order CAM, TURRET, SDR, ADS-B, INPUT. Right: UTC clock, local clock, REC indicator (red dot + elapsed time, only while recording).
+
+**Status chip.** Mono 11, 4 x 8 padding, 1 px border, radius 3. Four states:
+| State | Text | Border | Example |
+|---|---|---|---|
+| OK | OK | `#2B5D3A` | `CAM  OK  30 FPS` |
+| WARN | `#F5C26B` | `#6B5320` | `ADS-B  STALE 12 s` |
+| ERR | ERR | ERR | `CAM  LOST` |
+| OFF | TEXT_MUTED | BORDER_STRONG | `SDR  OFF` (not built yet) |
+
+**Rail.** Six tabs, top to bottom: LIVE, THERMAL, SWEEP, RF, AIR, LOG. Each 56 x 52, icon 18 px above a 10 px label. Active tab: SURFACE_RAISED fill, 1 px ACCENT border, TEXT_BRIGHT. Inactive: transparent, TEXT_SECONDARY. Hover: BORDER_STRONG border.
+
+**Feed.** Video scaled to fill 972 x 547, 1 px BORDER around it. HUD on top, every text item on a HUD_SCRIM backing:
+- Top left: `CAM 01 / <camera name>`, and under it the mode badge (DAY on `#E6F6FD` with dark text, NIGHT on `#2A2410` with `#F5C26B` text).
+- Top centre: heading tape for pan (ticks every 30 deg, current heading bright, ACCENT caret under it).
+- Centre: crosshair, four ACCENT strokes 2 px wide, 18 px long, 20 px gap in the middle.
+- Right edge, vertically centred: tilt ladder (+20, +10, current, -10, -20), current value bright with a caret.
+- Bottom left: PAN, TILT, SLEW, ZOOM readouts. Bottom right: command-to-movement latency.
+- Detections: 1.5 px WARN box, with a filled WARN label above it in dark text: `TRK-0007  PERSON  0.91`.
+- No video: draw the feed background and a centred `NO SIGNAL` in TEXT_MUTED. Never a black hole.
+
+**Control row.** Buttons 44 px tall. Primary (Start sweep): ACCENT fill, ACCENT_INK text. Secondary (Recentre, Record, Snapshot): SURFACE_RAISED fill, BORDER_STRONG border. Right side: one mono status line in TEXT_MUTED, e.g. `OPERATOR IN CONTROL / SWEEP IDLE / LIMITS PAN ±20 TILT ±11`.
+
+**Panels** (Tracks, RF, Airspace, Event log, Panorama). SURFACE fill, 1 px BORDER, 12 padding. Header row: title left (Inter SemiBold 12, letter-spaced), one mono meta value right in TEXT_MUTED.
+
+**Track row.** 4 px colour bar on the left (WARN person/change, ERR RF, ACCENT aircraft). Line 1: ID and type in mono SemiBold, state on the right (NEW in WARN, ACK/INFO in TEXT_SECONDARY). Line 2: source / key values / age in TEXT_MUTED. NEW rows get a faint amber background `#17150E` and an Ack button.
+
+**Empty panel state.** Every panel exists from day one. A panel whose sensor isn't built yet shows its header and, centred in the body, a mono TEXT_MUTED line: `NO SOURCE`, plus a second line saying what will feed it (`RTL-SDR not connected`). This keeps the layout honest and makes the console look like a system with sensors coming online, not an unfinished app.
+
+## 5. Rules
+
+- Colours, fonts and sizes come only from `theme.py`. Positions come only from `layout.py`.
+- Every panel draws from `ConsoleState`. Panels never talk to each other or to hardware.
+- Text over video always has a scrim behind it.
+- Colours that mean different things also differ in brightness, so the console still reads for colour-blind users.
+- The frame rate shows in the CAM chip. Drawing the interface must not drop the feed below 25 FPS.
