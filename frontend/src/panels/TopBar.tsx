@@ -1,25 +1,9 @@
-import { useEffect, useState } from "react";
 import { Chip } from "../components/Chip";
+import { useClock } from "../components/useClock";
 import type { ConsoleState } from "../data/source";
 
-/** The current time, updated as each second starts. */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setTimeout(() => setNow(new Date()), 1000 - (Date.now() % 1000));
-    return () => clearTimeout(timer);
-  }, [now]);
-  return now;
-}
-
-function formatTime(hours: number, minutes: number, seconds: number): string {
-  return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
-}
-
 function Clocks() {
-  const now = useNow();
-  const utc = formatTime(now.getUTCHours(), now.getUTCMinutes(), now.getUTCSeconds());
-  const local = formatTime(now.getHours(), now.getMinutes(), now.getSeconds());
+  const { utc, local } = useClock();
   return (
     <div className="clocks mono">
       <span className="muted">UTC {utc}</span>

@@ -223,6 +223,7 @@ p {
 /* Feed and control row */
 
 .feed {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 9;
@@ -233,6 +234,30 @@ p {
 
 .feed p {
   font-size: var(--size-mono-large);
+}
+
+.expand {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: var(--expand-size);
+  height: var(--expand-size);
+  padding: 0;
+  background: var(--hud-scrim);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.expand:hover {
+  border-color: var(--text-muted);
+}
+
+.expand:active {
+  background: var(--surface);
 }
 
 .control-row {
@@ -259,14 +284,20 @@ p {
   border-radius: var(--radius);
 }
 
-.panel h2 {
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: var(--space-3);
+}
+
+.panel h2 {
   font-size: var(--size-title);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-title);
 }
 
-.panel-divided h2 {
+.panel-divided .panel-header {
   border-bottom: 1px solid var(--border);
 }
 
@@ -299,4 +330,113 @@ p {
   justify-content: center;
   gap: 6px;
   padding-bottom: var(--space-3);
+}
+
+/* Focus view: the largest 16:9 video that fits the window, with the HUD on top. */
+
+.focus-view {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+}
+
+.focus-video {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: var(--feed-bg);
+}
+
+.focus-video .no-signal {
+  font-size: var(--size-mono-large);
+}
+
+.crosshair {
+  color: var(--accent);
+}
+
+.hud {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+}
+
+.hud-top-left {
+  top: 14px;
+  left: 14px;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.hud-top-right {
+  top: 14px;
+  right: 14px;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.hud-bottom-left {
+  bottom: 14px;
+  left: 14px;
+  gap: var(--space-2);
+}
+
+.hud-bottom-right {
+  right: 14px;
+  bottom: 14px;
+}
+
+.hud h1,
+.hud-item,
+.hud .chip {
+  background: var(--hud-scrim);
+  border-radius: var(--radius-chip);
+}
+
+.hud h1 {
+  padding: 5px 9px;
+  font-size: var(--size-name);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.hud-chips {
+  display: flex;
+  gap: 6px;
+}
+
+.hud-item {
+  padding: 5px 9px;
+  font-size: var(--size-mono-large);
+}
+
+.hud-item b {
+  color: var(--text-bright);
+  font-weight: var(--weight-semibold);
+}
+
+.hud .focus-clock {
+  font-size: var(--size-focus-clock);
+  font-weight: var(--weight-semibold);
+}
+
+.hud .focus-fps {
+  color: var(--text-secondary);
+}
+
+.hud .mode-day,
+.hud .mode-night {
+  font-weight: var(--weight-semibold);
+}
+
+.hud .mode-day {
+  background: var(--text-bright);
+  color: var(--accent-ink);
+}
+
+.hud .mode-night {
+  background: var(--night-bg);
+  color: var(--warn-text);
 }

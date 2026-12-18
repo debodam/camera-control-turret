@@ -1,5 +1,5 @@
-import { useCallback, useSyncExternalStore } from "react";
-import type { ConsoleSource } from "../data/source";
+import { useSyncExternalStore, type MouseEventHandler, type Ref } from "react";
+import type { ConsoleState } from "../data/source";
 import { Airspace } from "../panels/Airspace";
 import { ControlRow } from "../panels/ControlRow";
 import { EventLog } from "../panels/EventLog";
@@ -22,9 +22,15 @@ function getZoom(): number {
   return window.innerWidth < MIN_WIDTH ? document.documentElement.clientWidth / MIN_WIDTH : 1;
 }
 
-export function Console({ source }: { source: ConsoleSource }) {
-  const subscribe = useCallback((listener: () => void) => source.subscribe(listener), [source]);
-  const state = useSyncExternalStore(subscribe, () => source.getState());
+interface ConsoleProps {
+  state: ConsoleState;
+  activeTab: string;
+  onSelectTab: (tab: string) => void;
+  expandRef: Ref<HTMLButtonElement>;
+  onExpand: MouseEventHandler;
+}
+
+export function Console({ state, activeTab, onSelectTab, expandRef, onExpand }: ConsoleProps) {
   const zoom = useSyncExternalStore(onResize, getZoom);
   const narrow = zoom < 1;
 
@@ -36,9 +42,9 @@ export function Console({ source }: { source: ConsoleSource }) {
         style={narrow ? { zoom } : undefined}
       >
         <TopBar state={state} />
-        <Rail />
+        <Rail active={activeTab} onSelect={onSelectTab} />
         <main className="main">
-          <Feed />
+          <Feed expandRef={expandRef} onExpand={onExpand} />
           <ControlRow state={state} />
           <Panorama />
         </main>

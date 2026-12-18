@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { MockSource } from "../data/mockSource";
-import { Console } from "./Console";
+import { App } from "./App";
 
 beforeEach(() => {
-  render(<Console source={new MockSource()} />);
+  render(<App source={new MockSource()} />);
 });
 afterEach(cleanup);
 
@@ -39,11 +39,24 @@ test.each([
   ["RF / WATERFALL", "RTL-SDR not connected"],
   ["AIRSPACE", "ADS-B not connected"],
   ["PANORAMA", "Turret not connected"],
-  ["EVENT LOG", "No events yet"],
 ])("%s shows its empty state", (title, reason) => {
   const panel = within(screen.getByRole("region", { name: title }));
   expect(panel.getByText("NO SOURCE")).toBeTruthy();
   expect(panel.getByText(reason)).toBeTruthy();
+});
+
+test("the event log shows only No events yet", () => {
+  const panel = within(screen.getByRole("region", { name: "EVENT LOG" }));
+  expect(panel.getByText("No events yet")).toBeTruthy();
+  expect(panel.queryByText("NO SOURCE")).toBeNull();
+});
+
+test("every panel header has an empty meta slot", () => {
+  const headers = [...document.querySelectorAll(".panel-header")];
+  expect(headers).toHaveLength(5);
+  for (const header of headers) {
+    expect(header.querySelector(".panel-meta")?.textContent).toBe("");
+  }
 });
 
 test("the feed shows NO SIGNAL", () => {

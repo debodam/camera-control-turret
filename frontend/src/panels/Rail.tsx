@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 // Icon shapes from docs/design/console-full.reference.html.
 const TABS: { name: string; icon: ReactNode }[] = [
@@ -29,8 +29,12 @@ const TABS: { name: string; icon: ReactNode }[] = [
   { name: "LOG", icon: <path d="M4 6h16M4 12h16M4 18h10" /> },
 ];
 
-export function Rail() {
-  const [active, setActive] = useState("LIVE");
+interface RailProps {
+  active: string;
+  onSelect: (tab: string) => void;
+}
+
+export function Rail({ active, onSelect }: RailProps) {
   return (
     <nav className="rail" aria-label="Views">
       {TABS.map(({ name, icon }) => (
@@ -39,7 +43,7 @@ export function Rail() {
           type="button"
           className="tab"
           aria-pressed={name === active}
-          onClick={() => setActive(name)}
+          onClick={() => onSelect(name)}
         >
           <svg
             width="18"
