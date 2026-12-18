@@ -85,7 +85,15 @@ def test_state_matches_the_contract(client):
             "adsb": "OFF",
             "input": "KEYBOARD",
         },
-        "cam": {"fps": 0, "name": "Osmo Pocket 3", "zoom": 1.0},
+        "cam": {"fps": 0, "name": "Osmo Pocket 3"},
+        "zoom": {
+            "level": 1.0,
+            "target": 1.0,
+            "base": 1.0,
+            "max": 4.0,
+            "ads": False,
+            "kind": "DIGITAL",
+        },
         "turret": {
             "pan": 0,
             "tilt": 0,

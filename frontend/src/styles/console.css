@@ -281,6 +281,90 @@ p {
   background: var(--surface);
 }
 
+/* Covers the feed, but lets clicks through to it. */
+.feed-hud {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.feed-hud .hud-top-left {
+  top: 10px;
+  left: 10px;
+  gap: var(--space-1);
+}
+
+.feed-hud .hud-top-left .hud-item {
+  padding: 3px 7px;
+  font-size: var(--size-mono);
+}
+
+.feed-hud .hud-bottom-left {
+  bottom: 10px;
+  left: 10px;
+}
+
+.feed-hud .hud-bottom-right {
+  right: 10px;
+  bottom: 10px;
+}
+
+.camera-label {
+  text-transform: uppercase;
+}
+
+.heading-tape,
+.tilt-ladder {
+  position: absolute;
+  background: var(--hud-scrim);
+  border-radius: var(--radius-chip);
+  color: var(--text-secondary);
+}
+
+.heading-tape .current,
+.tilt-ladder .current {
+  color: var(--text-bright);
+  font-weight: var(--weight-semibold);
+}
+
+.heading-tape {
+  top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-1) 14px;
+}
+
+.heading-tape svg {
+  color: var(--accent);
+}
+
+.heading-ticks {
+  position: relative;
+  width: var(--tape-w);
+  height: 15px;
+  overflow: hidden;
+}
+
+/* --offset is how many ticks this one is from the current heading. */
+.heading-ticks span {
+  position: absolute;
+  left: calc(50% + var(--offset) * var(--tape-tick-w));
+  transform: translateX(-50%);
+}
+
+.tilt-ladder {
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  padding: var(--space-2);
+}
+
 .control-row {
   display: flex;
   flex: none;

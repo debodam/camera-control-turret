@@ -35,7 +35,7 @@ test("clicking each rail tab makes it the only active tab", () => {
 });
 
 test.each([
-  ["TRACKS", "Camera not connected"],
+  ["TRACKS", "Detector not running"],
   ["RF / WATERFALL", "RTL-SDR not connected"],
   ["AIRSPACE", "ADS-B not connected"],
   ["PANORAMA", "Turret not connected"],
