@@ -13,5 +13,6 @@ export default defineConfig({
       "/ws": { target: `ws://${backend}`, ws: true },
     },
   },
-  test: { environment: "jsdom" },
+  // Without css: true, tests see every stylesheet as empty.
+  test: { environment: "jsdom", css: true },
 });

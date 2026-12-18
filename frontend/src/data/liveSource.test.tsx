@@ -103,6 +103,46 @@ test("a drop shows LINK LOST and is logged once, then the console recovers", () 
   expect(logLines()).toEqual([["LINK", "Console connected"], ...lost]);
 });
 
+test("a silent backend counts as lost after 1 s, and recovers on the next state", () => {
+  render(<App source={new LiveSource()} />);
+  FakeWebSocket.last.open();
+  for (let i = 0; i < 30; i++) {
+    FakeWebSocket.last.send(CONNECTED);
+    act(() => vi.advanceTimersByTime(999));
+  }
+  expect(chips()).toEqual(ALL_LIVE);
+
+  act(() => vi.advanceTimersByTime(1));
+  expect(chips()).toEqual(["LINK LOST", ...ALL_OFF]);
+  expect(screen.getByText("NO SIGNAL")).toBeTruthy();
+
+  act(() => vi.advanceTimersByTime(60_000));
+  FakeWebSocket.last.send({ type: "event", t: 0, kind: "CAM", text: "Not a state" });
+  expect(chips()).toContain("LINK LOST");
+
+  FakeWebSocket.last.send(CONNECTED);
+  expect(chips()).toEqual(ALL_LIVE);
+  expect(FakeWebSocket.all).toHaveLength(1);
+  expect(logLines()).toEqual([
+    ["LINK", "Console connected"],
+    ["CAM", "Not a state"],
+    ["LINK", "Console disconnected"],
+    ["LINK", "Console connected"],
+    ["SESSION", "Session started"],
+  ]);
+});
+
+test("a backend that goes silent and then drops is logged once", () => {
+  render(<App source={new LiveSource()} />);
+  FakeWebSocket.last.open();
+  FakeWebSocket.last.send(CONNECTED);
+  act(() => vi.advanceTimersByTime(1000));
+  FakeWebSocket.last.drop();
+  expect(logLines().filter(([, text]) => text === "Console disconnected")).toHaveLength(1);
+  act(() => vi.advanceTimersByTime(500));
+  expect(FakeWebSocket.all).toHaveLength(2);
+});
+
 test("focus view shows LINK LOST too, with no crosshair", () => {
   window.history.replaceState(null, "", "/?view=focus");
   render(<App source={new LiveSource()} />);
