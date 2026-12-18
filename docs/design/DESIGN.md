@@ -94,7 +94,8 @@ Build it as one CSS grid: columns `72px 1fr 360px`, rows `56px 1fr`, 12 px gaps 
 
 Viewport rules:
 - The console fills the viewport height exactly. No page scroll.
-- The feed is the largest 16:9 box that fits the space left after the control row (44) and panorama (129) and their gaps. The control row and panorama match the feed's width. Any leftover width in the main column splits evenly on both sides of that stack, so it stays centred.
+- The feed is the largest 16:9 box that fits the space left after the control row (44), the panorama at its minimum height (129) and their gaps. The control row and panorama match the feed's width. Any leftover width in the main column splits evenly on both sides of that stack, so it stays centred.
+- The panorama is at least 129 tall and grows to fill any leftover height, so it always ends 12 px above the bottom of the window.
 - The right column stays 360 wide. Its panels keep their heights, and the event log takes whatever height is left.
 - Minimum supported viewport 1280 x 760. Below that, the page may scroll rather than squeeze panels.
 - Below 1280 wide (phones, small tablets), show a short "Best viewed on a desktop" notice above a scaled-down console rather than a broken layout.
@@ -112,9 +113,9 @@ Viewport rules:
 | OFF | TEXT_MUTED | BORDER_STRONG | `SDR  OFF` (not built yet) |
 | NEUTRAL | TEXT | BORDER_STRONG | `INPUT  KEYBOARD` (informational, no health meaning) |
 
-**Backend link lost.** When the live source loses the backend, an ERR chip `LINK  LOST` appears first in the chip row, and every other chip shows OFF until the link returns (their last values are no longer trustworthy). The feed shows NO SIGNAL. When the link returns, the LINK chip disappears and the chips refill from state.
+**Backend link lost.** When the live source loses the backend (the connection drops, or no state arrives for 1 s), an ERR chip `LINK  LOST` appears first in the chip row, and every other chip shows OFF until the link returns (their last values are no longer trustworthy). The feed shows NO SIGNAL. When the link returns, the LINK chip disappears and the chips refill from state.
 
-**Rail.** Six tabs, top to bottom: LIVE, THERMAL, SWEEP, RF, AIR, LOG. Each 56 x 52, icon 18 px above a 10 px label. Active tab: SURFACE_RAISED fill, 1 px ACCENT border, TEXT_BRIGHT. Inactive: transparent, TEXT_SECONDARY. Hover: BORDER_STRONG border.
+**Rail.** Six tabs, top to bottom: LIVE, THERMAL, SWEEP, RF, AIR, LOG. Each 56 x 52, icon 18 px above a 10 px label. Active tab: SURFACE_RAISED fill, 1 px ACCENT border, TEXT_BRIGHT. Inactive: transparent, TEXT_SECONDARY.
 
 **Feed.** Video scaled to fill 972 x 547, 1 px BORDER around it. HUD on top, every text item on a HUD_SCRIM backing:
 - Top left: `CAM 01 / <camera name>`, and under it the mode badge (DAY on `#E6F6FD` with dark text, NIGHT on `#2A2410` with `#F5C26B` text).
