@@ -1,0 +1,62 @@
+/* Every colour, font and size, from docs/design/DESIGN.md sections 2 and 3. */
+:root {
+  /* Colours */
+  --bg: #0b0e11;
+  --surface: #0f1317;
+  --surface-raised: #161c22;
+  --feed-bg: #11171c;
+  --border: #232a31;
+  --border-strong: #2f3a45;
+  --text: #d8dee4;
+  --text-bright: #e6f6fd;
+  --text-muted: #8a949e;
+  --text-secondary: #b7c0c8;
+  --accent: #4fc3f7;
+  --accent-hover: #8ad8fa;
+  --accent-ink: #06141b;
+  --ok: #7ee2a0;
+  --ok-border: #2b5d3a;
+  --warn: #f5a524;
+  --warn-text: #f5c26b;
+  --warn-border: #6b5320;
+  --err: #f06a6a;
+  --hud-scrim: rgb(11 14 17 / 72%);
+  --hud-scrim-strong: rgb(11 14 17 / 80%);
+
+  /* Fonts */
+  --font-ui: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --size-tab: 10px;
+  --size-mono: 11px;
+  --size-mono-large: 12px;
+  --size-title: 12px;
+  --size-name: 13px;
+  --size-button: 14px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --tracking-title: 0.08em;
+  --tracking-tab: 0.06em;
+
+  /* Spacing and corners */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --radius: 4px;
+  --radius-chip: 3px;
+
+  /* Regions */
+  --topbar-h: 56px;
+  --rail-w: 72px;
+  --tab-w: 56px;
+  --tab-h: 52px;
+  --side-w: 360px;
+  --control-h: 44px;
+  --panorama-h: 129px;
+  --tracks-h: 200px;
+  --rf-h: 170px;
+  --airspace-h: 190px;
+  --console-min-w: 1280px;
+  --console-min-h: 760px;
+}

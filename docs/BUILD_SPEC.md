@@ -55,8 +55,8 @@ State snapshots at 15 Hz over `/ws`:
 {"type":"state","t":1734490867.1,
  "links":{"backend":"OK","cam":"OK","turret":"SIM","sdr":"OFF","adsb":"OFF","input":"KEYBOARD"},
  "cam":{"fps":29.8,"name":"Osmo Pocket 3"},
- "turret":{"pan":12.4,"tilt":-4.0,"target_pan":12.4,"target_tilt":-4.0,"limits":{"pan":[-20,20],"tilt":[-11,11]}},
- "mode":"DAY","recording":false}
+ "turret":{"pan":12.4,"tilt":-4.0,"target_pan":12.4,"target_tilt":-4.0,"slew":38.0,"limits":{"pan":[-20,20],"tilt":[-11,11]}},
+ "latency_ms":null,"mode":"DAY","recording":false}
 ```
 Events, sent as they happen:
 ```json
@@ -67,7 +67,14 @@ Commands from the frontend:
 {"type":"rate","pan":30.0,"tilt":0.0}
 {"type":"goto","pan":5.0,"tilt":-2.0}
 {"type":"recenter"}
+{"type":"record","on":true}
 ```
+Field notes:
+- `cam.zoom`: current zoom factor, 1.0 with no zoom. Add it to `cam` (`{"fps":29.8,"name":"Osmo Pocket 3","zoom":1.0}`).
+- `turret.slew`: current angular speed in deg/s (magnitude of pan and tilt rate).
+- `latency_ms`: time from the backend receiving a movement command to the turret reporting that it moved. `null` until a turret can measure it (the sim reports 0, the Arduino will report a real number).
+- `record`: starts or stops a session recording (Step 8). The backend replies with an event and flips `recording`.
+
 Keep these shapes in one place on each side (pydantic models in `state.py`, TypeScript types in `data/source.ts`).
 
 ## Step 1: Repo scaffold + console shell (frontend only)
@@ -84,7 +91,8 @@ DONE WHEN: side by side with `console-full.png`, the same regions, colours and t
 ## Step 2: Backend link
 - FastAPI app with `/api/health` and `/ws`. Sends state at 15 Hz and events as they happen.
 - `LiveSource` in the frontend. A switch (URL param `?source=mock|live`, default live in dev) picks the source.
-- Backend down: the console shows a clear DISCONNECTED state in the top bar, keeps rendering, and reconnects automatically with backoff.
+- Backend down: the console shows the LINK LOST state from DESIGN.md section 4 (ERR chip first, other chips OFF, feed NO SIGNAL), keeps rendering, and reconnects automatically with backoff.
+- Access: uvicorn binds to 127.0.0.1 only. The WebSocket and video endpoints reject any request whose `Origin` isn't on the allowlist in `config.py` (the Vite dev server and the built console's local origin). Nothing on the network can reach the backend.
 - Event log panel goes live: session start, console connected, console disconnected.
 
 DONE WHEN: stopping and restarting the backend shows the disconnect and recovers by itself, and the log records both.
@@ -106,8 +114,8 @@ DONE WHEN: HUD matches the design and moves with state, with no drop in feed FPS
 ## Step 5: Turret interface + movement (backend)
 - `turret/base.py`: `set_rate(pan, tilt)`, `set_target(pan, tilt)`, `update(dt) -> (pan, tilt)`, `limits`, `link_status`. Nothing outside `turret/` knows which turret is plugged in.
 - Safety watchdog: if no command arrives for 250 ms, rates go to zero. The turret never keeps moving because a browser tab froze.
-- 4A (max 2 hours): drive the Pocket 3 gimbal through the unofficial Pocket3-Controller Mac app (YuhuanStudio, MCP tools `move_gimbal` / `stop_gimbal`). Requires macOS 27 on Apple Silicon, and our backend must still receive video. Any failure: stop, go to 4B.
-- 4B (fallback): SimTurret. A 960 x 540 window cut from the 1080p frame before it is encoded, moved by pan and tilt. Limits pan ±20, tilt ±11. Max slew 90 deg/s.
+- 5A (max 2 hours): drive the Pocket 3 gimbal through the unofficial Pocket3-Controller Mac app (YuhuanStudio, MCP tools `move_gimbal` / `stop_gimbal`). Requires macOS 27 on Apple Silicon, and our backend must still receive video. Any failure: stop, go to 5B.
+- 5B (fallback): SimTurret. A 960 x 540 window cut from the 1080p frame before it is encoded, moved by pan and tilt. Limits pan ±20, tilt ±11. Max slew 90 deg/s.
 - TURRET chip shows SIM or POCKET3. Event log records it.
 
 DONE WHEN: a goto command moves the view smoothly, it stops at the limits, the watchdog stops it when commands stop, and the HUD shows the real angles.
