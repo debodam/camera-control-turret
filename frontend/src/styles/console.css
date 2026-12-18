@@ -1,0 +1,302 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--size-name);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--size-mono);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+/* Layout */
+
+.console {
+  --console-h: max(100vh, var(--console-min-h));
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--side-w);
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  min-width: var(--console-min-w);
+  height: var(--console-h);
+  padding-right: var(--space-3);
+}
+
+/* Narrow screens: Console.tsx sets the zoom that fits the minimum width. */
+.console-narrow {
+  --console-h: var(--console-min-h);
+  width: var(--console-min-w);
+}
+
+.narrow-notice {
+  padding: var(--space-3);
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* The largest 16:9 feed that leaves room for the control row, panorama and gaps. */
+.main {
+  --feed-max-h: calc(
+    var(--console-h) - var(--topbar-h) - var(--control-h) - var(--panorama-h) - 3 * var(--space-3) -
+      var(--space-2)
+  );
+  width: min(100%, calc(var(--feed-max-h) * 16 / 9));
+  margin: var(--space-3) auto;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-3) 0;
+}
+
+/* Top bar */
+
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-right: calc(-1 * var(--space-3));
+  padding: 0 var(--space-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand svg {
+  color: var(--accent);
+}
+
+.brand h1 {
+  font-size: var(--size-name);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.chips {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+}
+
+.chip {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-chip);
+  white-space: nowrap;
+}
+
+.chip-off {
+  color: var(--text-muted);
+}
+
+.chip-neutral {
+  color: var(--text);
+}
+
+.clocks {
+  display: flex;
+  gap: var(--space-4);
+  font-size: var(--size-mono-large);
+}
+
+/* Rail */
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 10px 0 0 var(--space-2);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: var(--tab-w);
+  height: var(--tab-h);
+  padding: var(--space-2) 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--size-tab);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tab);
+  cursor: pointer;
+}
+
+.tab svg {
+  flex: none;
+}
+
+.tab:hover {
+  border-color: var(--text-muted);
+}
+
+.tab[aria-pressed="true"] {
+  background: var(--surface-raised);
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+
+.tab:active {
+  background: var(--surface);
+}
+
+/* Buttons */
+
+.button {
+  height: var(--control-h);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--size-button);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--text-muted);
+}
+
+.button:active {
+  background: var(--surface);
+}
+
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.button-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.button-primary:active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Feed and control row */
+
+.feed {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: var(--feed-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.feed p {
+  font-size: var(--size-mono-large);
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h);
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.control-row .status {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* Panels */
+
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.panel h2 {
+  padding: var(--space-3);
+  font-size: var(--size-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.panel-divided h2 {
+  border-bottom: 1px solid var(--border);
+}
+
+.panorama {
+  height: var(--panorama-h);
+}
+
+.tracks {
+  height: var(--tracks-h);
+}
+
+.rf {
+  height: var(--rf-h);
+}
+
+.airspace {
+  height: var(--airspace-h);
+}
+
+.event-log {
+  flex: 1;
+  min-height: 0;
+}
+
+.empty-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: var(--space-3);
+}

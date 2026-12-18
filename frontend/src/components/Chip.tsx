@@ -1,0 +1,5 @@
+export type ChipLevel = "off" | "neutral";
+
+export function Chip({ level, children }: { level: ChipLevel; children: string }) {
+  return <span className={`chip mono chip-${level}`}>{children}</span>;
+}

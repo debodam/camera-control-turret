@@ -1,0 +1,54 @@
+import { useCallback, useSyncExternalStore } from "react";
+import type { ConsoleSource } from "../data/source";
+import { Airspace } from "../panels/Airspace";
+import { ControlRow } from "../panels/ControlRow";
+import { EventLog } from "../panels/EventLog";
+import { Feed } from "../panels/Feed";
+import { Panorama } from "../panels/Panorama";
+import { Rail } from "../panels/Rail";
+import { Rf } from "../panels/Rf";
+import { TopBar } from "../panels/TopBar";
+import { Tracks } from "../panels/Tracks";
+
+const MIN_WIDTH = 1280; // --console-min-w in tokens.css
+
+function onResize(listener: () => void): () => void {
+  window.addEventListener("resize", listener);
+  return () => window.removeEventListener("resize", listener);
+}
+
+/** Below the minimum width, the zoom that fits the console to the screen. Otherwise 1. */
+function getZoom(): number {
+  return window.innerWidth < MIN_WIDTH ? document.documentElement.clientWidth / MIN_WIDTH : 1;
+}
+
+export function Console({ source }: { source: ConsoleSource }) {
+  const subscribe = useCallback((listener: () => void) => source.subscribe(listener), [source]);
+  const state = useSyncExternalStore(subscribe, () => source.getState());
+  const zoom = useSyncExternalStore(onResize, getZoom);
+  const narrow = zoom < 1;
+
+  return (
+    <>
+      {narrow && <p className="narrow-notice">Best viewed on a desktop</p>}
+      <div
+        className={narrow ? "console console-narrow" : "console"}
+        style={narrow ? { zoom } : undefined}
+      >
+        <TopBar state={state} />
+        <Rail />
+        <main className="main">
+          <Feed />
+          <ControlRow state={state} />
+          <Panorama />
+        </main>
+        <aside className="side">
+          <Tracks />
+          <Rf />
+          <Airspace />
+          <EventLog />
+        </aside>
+      </div>
+    </>
+  );
+}
