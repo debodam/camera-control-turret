@@ -15,7 +15,7 @@ Dark operator console. Calm by default, colour only where something needs attent
 - One accent colour (cyan) for anything the operator controls or has selected.
 - Amber means new or needs attention. Red means anomaly or error. Green means healthy.
 - Readouts, IDs, numbers and timestamps are monospace. Panel titles and buttons are Inter.
-- No gradients (one exception: the zoom vignette on the feed), no rounded "card" look, no drop shadows. 1 px borders, 4 px corner radius at most.
+- No gradients, no rounded "card" look, no drop shadows. 1 px borders, 4 px corner radius at most.
 
 ## 2. Tokens
 
@@ -123,12 +123,15 @@ Viewport rules:
 - Centre: crosshair, four ACCENT strokes 2 px wide, 18 px long, 20 px gap in the middle. The crosshair only shows while there is live video. With no video (NO SIGNAL, LINK LOST) it is hidden, in the console feed and in focus view.
 - Right edge, vertically centred: tilt ladder (+20, +10, current, -10, -20), current value bright with a caret.
 - Bottom left: PAN, TILT, SLEW, ZOOM readouts. ZOOM shows level and kind: `ZOOM 2.0x DIGITAL` (or `CAMERA`). Bottom right: command-to-movement latency.
-- **Zoomed (level above 1x):**
-  - The crosshair is replaced by a scope reticle: thin 1 px ACCENT lines running the full width and height of the feed with a 24 px gap at the centre, and small tick marks every 40 px along each line (stadia ticks). Ticks are 6 px long, 1 px wide.
-  - A soft dark vignette at the feed edges (BG at 0 to 45% alpha, radial), strongest at the camera's highest preset. This is the only gradient allowed in the console.
-  - The ZOOM readout turns TEXT_BRIGHT and gains a small level bar: one segment per preset of the current camera (1x, 2x on the Arducam), filled ACCENT up to the current level.
-  - While ADS is held, an `ADS` tag (ACCENT text on HUD_SCRIM) sits next to the ZOOM readout.
-  - The reticle, vignette and level bar animate with the zoom (150 ms ease-out). At 1x everything returns to the normal crosshair.
+- **Zoomed (level above 1x): camera view.** Reference: `docs/design/zoom-ads.png` and `zoom-ads.reference.html`. Styled on a modern EO/IR surveillance camera overlay, full frame, no scope mask, no vignette.
+  - **Centre reticle.** Four 1.5 px arms from 14 px to 60 px out from the centre, with an open centre marked by four tiny corner brackets (a 12 px box, 3 px corners). Replaces the normal crosshair while zoomed.
+  - **Degree stadia.** Separate tick marks (no connecting line) at 2, 3 and 4 degrees left, right, up and down from centre, 12 px long, labelled `2°`, `3°`, `4°` (above the horizontal ticks, right of the vertical ones). Spacing in pixels = feed width / effective HFOV, so the marks stay true at every zoom level.
+  - **Contrast on any scene.** Reticle lines and labels are TEXT_BRIGHT `#E6F6FD` with a dark halo underneath (`#05070A` at 55 to 60%, 2 px wider than the line).
+  - **Zoom bar (W to T).** On the right edge, vertically centred, on HUD_SCRIM: a vertical track labelled T at the top and W at the bottom, a tick and label per preset of the current camera (1x, 2x on the Arducam), the filled section in ACCENT from W up to the current level, and an ACCENT thumb at the current level. Its own label beside the thumb shows the level (`2x`).
+  - **Overview inset.** Bottom right: a small 1x view of the whole frame (about 16% of the feed width) with an ACCENT rectangle showing where the zoomed view sits, titled `OVERVIEW 1x`. This is the camera-style answer to "where am I looking".
+  - **HUD.** Bottom left: ADS tag (ACCENT outline), `2.0x  D-ZOOM` in TEXT_BRIGHT, and `NFOV <effective HFOV>°`, then PAN and TILT. At 1x the label reads `WFOV`. Bottom right: controls hint (`LT HOLD / D-PAD STEP / R3 RESET`) and mode badge.
+  - Detection boxes draw under the reticle, same styles as the normal feed.
+  - **Transition.** Zoom changes animate over 150 ms ease-out (picture and stadia spacing together). The reticle swaps for the normal crosshair when the level returns to 1x.
 - The same rules apply in focus view, which also shows the ZOOM readout bottom left beside PAN and TILT.
 - Detections: 1.5 px WARN box, with a filled WARN label above it in dark text: `TRK-0007  PERSON  0.91`.
   - NEW tracks: as above.
@@ -162,11 +165,14 @@ Tracks has three states. Detector not running: `NO SOURCE` / `Detector not runni
 
 Exception: the Event Log is not a sensor. Its empty state is a single centred mono TEXT_MUTED line, `No events yet`, with no NO SOURCE line.
 
-**Thermal view** (THERMAL rail tab, Phase 2). Replaces the main column only. The top bar and right column stay.
-- A permanent banner at the top of the view, WARN text on `#2A2410`: `DATASET PLAYBACK  /  KAIST MULTISPECTRAL  /  NOT LIVE`. It can never be hidden, so no one mistakes it for the turret's camera.
-- Two panes side by side, RGB left and THERMAL right, each 4:3 (the dataset's shape), with the same detection box styles as the feed. Each box label adds the modality that saw it: `RGB`, `THM` or `BOTH`.
-- Under the panes: a segmented mode toggle (RGB / THERMAL / FUSED), sequence picker, DAY / NIGHT filter, play, pause and a scrub bar.
-- A metrics strip under that, mono: recall and false positives per mode for the selected subset, e.g. `NIGHT  RECALL  RGB 0.41  THM 0.78  FUSED 0.83`. Numbers come from the evaluation script.
+**Thermal view** (THERMAL rail tab, Phase 2). Reference: `docs/design/thermal-view.png` and `thermal-view.reference.html`. Opens full screen like focus view and uses the same camera overlay and zoom controls as the live feed.
+- A permanent banner, top centre, WARN text on `#2A2410`: `DATASET PLAYBACK  /  KAIST MULTISPECTRAL  /  NOT LIVE`. It can never be hidden, so no one mistakes it for the turret's camera.
+- The main picture is the thermal frame, white-hot palette by default (hot is bright). Top left shows `MISSION CONSOLE  /  THERMAL`, the DET chip and a `PALETTE  WHITE HOT` chip. Top right: clock and Back to console.
+- Detection boxes use the normal NEW and ACK styles. Each label ends with the modality that found it: `RGB`, `THM` or `BOTH`.
+- **RGB picture-in-picture**, bottom right, where the zoom overview sits in live view: the matching RGB frame, titled `RGB  /  SAME FRAME`, with the same boxes drawn on it. A target the RGB detector missed is shown as a dashed ERR box, with a line under the inset: `RGB MISSED TRK-0003`. This is the story of the tab in one glance.
+- The zoom bar and the zoom reticle work here exactly as on the live feed (the zoom is applied to the dataset frames).
+- Bottom left, row 1: segmented mode toggle RGB / THERMAL / FUSED (active segment in ACCENT), the zoom readout, and the metrics line, e.g. `NIGHT  RECALL  RGB 0.41  THM 0.78  FUSED 0.83`. Numbers come from the evaluation script, never typed in.
+- Bottom left, row 2: playback bar on HUD_SCRIM: play/pause button, sequence name and DAY/NIGHT (`SET06 / V001  NIGHT`), a scrub bar (ACCENT fill, TEXT_BRIGHT thumb) and `elapsed / total`.
 
 **Sweep view** (SWEEP rail tab, Phase 2). Replaces the main column only.
 - The latest panorama, full width of the main column, stop angles underneath, changes boxed in WARN.
