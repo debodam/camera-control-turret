@@ -10,7 +10,7 @@ export interface ConsoleState {
     adsb: string;
     input: string;
   };
-  cam: { fps: number; name: string; zoom: number };
+  cam: { fps: number; name: string | null; zoom: number };
   turret: {
     pan: number;
     tilt: number;
@@ -24,9 +24,57 @@ export interface ConsoleState {
   recording: boolean;
 }
 
-/** Where the console gets its state. Panels never know which source is active. */
+/** Something that happened, as the backend sends it. `t` is in seconds. */
+export interface ConsoleEvent {
+  type: "event";
+  t: number;
+  kind: string;
+  text: string;
+}
+
+/** `links.backend` while there is no link to the backend. */
+export const LINK_LOST = "LOST";
+
+/** The event text for losing the backend. */
+export const DISCONNECTED = "Console disconnected";
+
+/** The state before anything has connected. */
+export const NOTHING_CONNECTED: ConsoleState = {
+  type: "state",
+  t: 0,
+  links: {
+    backend: "OFF",
+    cam: "OFF",
+    turret: "OFF",
+    sdr: "OFF",
+    adsb: "OFF",
+    input: "KEYBOARD",
+  },
+  cam: { fps: 0, name: null, zoom: 1 },
+  turret: {
+    pan: 0,
+    tilt: 0,
+    target_pan: 0,
+    target_tilt: 0,
+    slew: 0,
+    limits: { pan: [-20, 20], tilt: [-11, 11] },
+  },
+  latency_ms: null,
+  mode: "DAY",
+  recording: false,
+};
+
+/** What a source provides at one moment. */
+export interface Snapshot {
+  state: ConsoleState;
+  /** Newest first. */
+  log: readonly ConsoleEvent[];
+}
+
+/** Where the console gets its data. Panels never know which source is active. */
 export interface ConsoleSource {
-  getState(): ConsoleState;
-  /** Calls the listener after each new state. Returns a function that stops it. */
+  /** Returns the same object until something changes. */
+  getSnapshot(): Snapshot;
+  /** Calls the listener after each change. Returns a function that stops it. */
   subscribe(listener: () => void): () => void;
 }

@@ -8,10 +8,10 @@ import "./styles/tokens.css";
 import "./styles/console.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { MockSource } from "./data/mockSource";
+import { createSource } from "./data/createSource";
 import { App } from "./layout/App";
 
-const source = new MockSource();
+const source = createSource(window.location.search);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

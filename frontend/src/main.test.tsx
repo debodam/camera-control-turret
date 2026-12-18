@@ -17,6 +17,7 @@ vi.mock("./data/mockSource", async (importOriginal) => {
 });
 
 test("the app creates its data source once, however often the view switches", async () => {
+  window.history.replaceState(null, "", "/?source=mock");
   document.body.innerHTML = '<div id="root"></div>';
   await import("./main");
   const user = userEvent.setup();

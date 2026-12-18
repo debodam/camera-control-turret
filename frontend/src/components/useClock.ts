@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-function formatTime(hours: number, minutes: number, seconds: number): string {
+export function formatTime(hours: number, minutes: number, seconds: number): string {
   return [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
 }
 
