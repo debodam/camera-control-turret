@@ -88,6 +88,11 @@ Keep these shapes in one place on each side (pydantic models in `state.py`, Type
 
 DONE WHEN: side by side with `console-full.png`, the same regions, colours and type. `npm run build` passes with no TypeScript errors.
 
+## Step 1b: Focus view
+Build the focus view from DESIGN.md section 4 ("Focus view"), reached from an expand button on the feed or F, left with "Back to console" or Esc. With MockSource the video area shows NO SIGNAL and the HUD shows mock values.
+
+DONE WHEN: F and the button both enter, Esc and the button both leave, `?view=focus` survives a refresh, the browser back button returns to the console, and keyboard focus lands on a sensible element after each switch.
+
 ## Step 2: Backend link
 - FastAPI app with `/api/health` and `/ws`. Sends state at 15 Hz and events as they happen.
 - `LiveSource` in the frontend. A switch (URL param `?source=mock|live`, default live in dev) picks the source.
