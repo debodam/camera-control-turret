@@ -68,9 +68,13 @@ Commands from the frontend:
 {"type":"goto","pan":5.0,"tilt":-2.0}
 {"type":"recenter"}
 {"type":"record","on":true}
+{"type":"zoom","level":2.0}
+{"type":"zoom_step","dir":1}
+{"type":"ads","on":true}
 ```
 Field notes:
-- `cam.zoom`: current zoom factor, 1.0 with no zoom. Add it to `cam` (`{"fps":29.8,"name":"Osmo Pocket 3","zoom":1.0}`).
+- `zoom` (top-level object, replaces the earlier `cam.zoom` idea): `{"level":2.0,"target":4.0,"base":1.0,"max":4.0,"ads":false,"kind":"DIGITAL"}`. `level` is the current magnification, `target` where it is animating to, `base` the level to return to when ADS is released, `kind` is `DIGITAL` or `CAMERA` (Step 6b).
+- `zoom` command sets the base level directly, `zoom_step` moves one preset level up (1) or down (-1), `ads` holds or releases aim-down-sights.
 - `turret.slew`: current angular speed in deg/s (magnitude of pan and tilt rate).
 - `latency_ms`: time from the backend receiving a movement command to the turret reporting that it moved. `null` until a turret can measure it (the sim reports 0, the Arduino will report a real number).
 - `record`: starts or stops a session recording (Step 8). The backend replies with an event and flips `recording`.
@@ -113,6 +117,7 @@ DONE WHEN: stopping and restarting the backend shows the disconnect and recovers
 
 Decisions:
 - `config.py` holds the camera index, camera name "Osmo Pocket 3" (sent as `cam.name`), capture size 1920 x 1080, JPEG quality 80, retry interval 2 s and lost timeout 2 s.
+- Camera selection by name: the backend only opens a camera whose reported device name contains `camera_name_match` in `config.py` ("Pocket 3" for now). It never falls back to another camera, so it can't silently stream the MacBook's built-in camera. The opened device's name is logged in the event log. When the Arducam arrives, changing `camera_name_match` is the whole swap.
 - The helper script is `backend/tools/list_cameras.py`. It lists each index that opens, its default resolution and what it reports after requesting 1920 x 1080, and releases every camera it opens.
 - One background thread captures. It starts with the app and stops cleanly on shutdown, releasing the camera. Each new frame is JPEG-encoded once and shared by all stream clients. A client is never sent the same frame twice.
 - `cam.fps` is the number of frames captured in the last second. The CAM chip rounds it to a whole number. Focus view keeps one decimal.
@@ -147,12 +152,41 @@ DONE WHEN: a goto command moves the view smoothly, it stops at the limits, the w
 
 DONE WHEN: smooth driving, no jitter on release, Recentre works from both the key and the button.
 
+## Step 6b: Zoom (sniper-style)
+Magnification on the live feed, controlled like a scope in a shooter game.
+
+**How zoom is made (backend, one zoom provider interface like the turret):**
+- `DigitalZoom` (always available): crops the centre of the frame and scales it back up before encoding. It costs resolution: the Pocket 3 sends 1080p, so 4x shows about 480 x 270 real pixels. Max level comes from the camera's presets in config. The HUD labels it DIGITAL so nobody mistakes it for optical zoom.
+- `CameraZoom` (only if 5A worked): drives the Pocket 3's own zoom through the Pocket3-Controller app (`camera_set_zoom`). Sharper than DigitalZoom because the camera zooms before it scales down to 1080p. Labelled CAMERA.
+- The turret's real camera (Arducam IMX462 day/night, from Phase 3) has a fixed wide lens and no zoom control, so on the turret zoom is always `DigitalZoom`, with presets 1x and 2x only (2x still shows 960 x 540 real pixels and looks clean). Zoom presets are set per camera in config. `CameraZoom` stays as the slot for a future optical-zoom camera that exposes zoom over UVC. Swapping cameras then changes only the provider, not the controls or the HUD.
+- On SimTurret, zoom applies inside the sim's crop window. Zoom happens in the backend, so the stream, the recording and the detector's box mapping all see the same picture.
+
+**Levels and feel:**
+- Preset levels are set per camera in config: Pocket 3 (testing) 1x, 2x, 4x. Arducam (turret) 1x, 2x. Changes animate over 150 ms with ease-out, like a scope coming up. Never an instant jump.
+- **ADS (aim down sights):** hold to go to the ADS level (default 2x, or the next preset above the current base). Release returns to the base level. Like holding left trigger in Call of Duty.
+- **Sensitivity scales with zoom:** turn rates are divided by the current level (config multiplier, default 1.0), so the picture moves at the same speed on screen at every zoom level. This is what makes zoomed aiming controllable.
+- **Field of view follows zoom:** effective HFOV = HFOV / level. Click-to-centre, the heading tape scale and the tilt ladder all use the effective HFOV, so they stay correct when zoomed.
+
+**Keyboard and mouse:**
+- Hold right mouse button over the feed, or hold Z: ADS.
+- Mouse wheel over the feed, or + and -: step the base level up and down.
+- 0: back to 1x.
+
+**Events:** zoom level changes are not logged (too noisy). ADS is not logged.
+
+DONE WHEN: hold Z or right-click zooms in smoothly and releasing zooms back out; the wheel steps through the camera's presets; aiming at the highest preset feels as controllable as at 1x; click-to-centre lands on the clicked point at every zoom level; the feed stays at 25+ FPS.
+
 ## Step 7: Controller
 - Browser Gamepad API, polled every animation frame. Xbox or PlayStation over USB or Bluetooth in Chrome.
-- Left stick sets pan and tilt rate. Deadzone 0.12, cubic curve, max 90 deg/s. A or Cross recentres.
+- Left stick sets pan and tilt rate. Deadzone 0.12, cubic curve, max 90 deg/s at 1x (divided by zoom level, Step 6b). A or Cross recentres.
+- Zoom, mapped like Call of Duty:
+  - Left trigger (LT / L2): hold for ADS. Treated as a button past 30% pull, so a light squeeze is enough.
+  - D-pad up / down: step the base zoom level through the presets.
+  - Right stick click (R3): back to 1x.
+- Triggers and the D-pad are read with their own small deadzones so a resting finger doesn't zoom.
 - INPUT chip switches to CONTROLLER. Connect and disconnect are logged.
 
-DONE WHEN: fine aim on small pushes, fast slews at full push, holds still when released.
+DONE WHEN: fine aim on small pushes, fast slews at full push, holds still when released; LT zooms in and out smoothly; D-pad steps zoom; aiming at the highest preset is as controllable as at 1x.
 
 ## Step 8: Record, replay, deploy
 - R or a button starts and stops a recording: `sessions/<id>/video.mp4` plus `state.jsonl` and `events.jsonl` with timestamps.
@@ -164,3 +198,71 @@ DONE WHEN: the public link plays a real session with no backend running anywhere
 
 ## Out of scope for Phase 1
 Sweep, thermal, RF and airspace data, tracks data, Arduino, remote live control with login. Their panels stay in the empty state.
+
+---
+
+# Phase 2: software only, during the India trip (3 weeks)
+
+Hardware available: the laptop and the Pocket 3. No controller, Arduino, servos or RTL-SDR. Everything runs on SimTurret, or on the Pocket 3 gimbal if 5A worked. Everything must run offline once the downloads below are done.
+
+**Order:** 9 Detection and tracks, 10 Thermal tab, 11 Panorama sweep. Same priority as the original plan (thermal before sweep). If time runs short, 11 slips to Phase 3.
+
+**Footage:** nothing recorded on the trip is used for demos or the hosted replay. Demo sessions are recorded at home on the finished turret (Step 8's recorder, Phase 3).
+
+**Licence:** Ultralytics YOLO is AGPL-3.0. This repo stays public and non-commercial, so add an AGPL-3.0 `LICENSE` file at the repo root with Step 9 and that's compliance done.
+
+**Before leaving (on good internet):**
+- YOLO weights (nano size, latest Ultralytics release) into the repo's model folder (gitignored). Verify the backend starts and detects with Wi-Fi off.
+- KAIST Multispectral preview set (1.44 GB, aligned RGB + thermal pairs, day and night).
+- Teledyne FLIR ADAS v2 (free, behind a request form; RGB and thermal with COCO-format labels, person and vehicle classes).
+- Python packages for Phase 2 installed and pinned in `requirements.txt`.
+
+## Contract additions (Phase 2)
+State gains:
+```json
+"detector":{"status":"OK","hz":9.6,"model":"yolo-nano"},
+"tracks":[{"id":"TRK-0007","cls":"PERSON","conf":0.91,"box":[0.58,0.30,0.09,0.46],
+           "state":"NEW","first_seen":1734490860.2,"last_seen":1734490867.1,"source":"CAM"}],
+"sweep":{"status":"IDLE","id":14,"stop":0,"stops":8,"last":1734490682.0}
+```
+- `box` is `[x, y, w, h]`, normalised 0 to 1, relative to the image the operator is currently shown (after any SimTurret crop).
+- `detector.status`: `OFF`, `LOADING`, `OK` or `ERR`.
+- `tracks[].source`: `CAM` (live detection) or `SWEEP` (found by a sweep).
+New commands:
+```json
+{"type":"ack","id":"TRK-0007"}
+{"type":"sweep","on":true}
+```
+New events: `TRACK` (new, lost), `ACK`, `SWEEP` (started, complete, aborted), `CHANGE` (new object at a stop), `DET` (detector loaded, failed).
+
+## Step 9: Detection and tracks
+- **Model:** Ultralytics YOLO, nano size, latest release, version pinned. Runs on Apple Silicon through PyTorch MPS, with CPU fallback. Classes kept from COCO: person, bicycle, car, motorcycle, bus, truck. Confidence threshold in config (start at 0.5).
+- **Tracking:** Ultralytics' built-in ByteTrack (`model.track(..., persist=True)`). Our layer on top maps its IDs to console IDs (TRK-0001, TRK-0002, counting up per session), only creates a track after 3 consecutive hits (no one-frame flicker tracks), and marks it LOST after 2 s unseen. NEW and ACK states live in our layer.
+- **Own thread.** Detection takes the newest frame, runs at a target rate from config (start 10 Hz) and never blocks capture or streaming. If it can't keep up, it skips frames, it never queues them.
+- **UI:** boxes and labels on the feed (and focus view) per DESIGN.md. Tracks panel lists active tracks, NEW first, with Ack. Ack sends `ack`, the row and box switch to ACK style. DET chip in the top bar. Tracks panel meta shows `<n> ACTIVE`.
+- **Events:** new track, lost track, ack, detector loaded.
+- Add the AGPL-3.0 `LICENSE` file in this step.
+
+DONE WHEN: walking into frame creates one NEW track that keeps its ID while you move; Ack works from the panel; leaving frame logs LOST after about 2 s; detection holds 8 Hz or more and the feed stays at 25+ FPS; it all works with Wi-Fi off.
+
+## Step 10: Thermal tab (dataset playback with fusion)
+The turret camera can't see heat, so this tab is clearly labelled dataset playback, never presented as live.
+- **Data:** KAIST preview set for fusion (its RGB and thermal frames are pixel-aligned, so one box fits both). FLIR ADAS v2 for thermal-only person and vehicle detection (its two cameras have different fields of view, so its RGB and thermal frames are not aligned).
+- **Fusion (late fusion, no training):** run the Step 9 detector on the RGB frame and on the thermal frame separately, then merge the two box sets (match by IoU, keep the higher confidence, mark which modality saw it: RGB, THERMAL or BOTH).
+- **Evaluation:** a script computes recall and false positives per mode (RGB only, thermal only, fused) on KAIST day and night subsets, against the dataset labels. The numbers go in the tab and in `docs/results/thermal.md`. This is the interview story: what RGB misses at night that thermal catches.
+- **UI:** THERMAL rail tab opens the Thermal view (DESIGN.md section 4). Mode toggle RGB / THERMAL / FUSED, sequence picker, day/night filter, play, pause, scrub.
+- Stretch only: fine-tune the detector on FLIR thermal frames. Skip it if training is too slow on the laptop.
+
+DONE WHEN: a KAIST night sequence plays with fused boxes, the mode toggle visibly changes what's found, and the evaluation numbers are generated by the script, not typed in.
+
+## Step 11: Panorama sweep and change detection
+- **Sweep:** Start sweep (button or command) runs a preset across the pan limits at the current tilt: a fixed number of stops from config (start 8), settle 0.5 s at each, capture one frame. Runs through the turret interface only, so it works on SimTurret, 5A and the Arduino later.
+- **Operator override:** any manual input (keyboard, click, controller, Recentre) aborts the sweep immediately and logs it. The operator is always in control.
+- **Panorama:** frames are placed by their known pan angle (angle to pixels using the HFOV in config), not by feature matching. That's deterministic, works on SimTurret, and is how a turret with known angles should do it.
+- **Change detection:** run the detector on each stop's frame and compare with the same stop in the previous sweep. An object with no IoU match at that stop is a change: boxed on the panorama, logged as CHANGE, and added to Tracks with source SWEEP.
+- **UI:** Panorama panel shows the latest panorama with changes boxed and stop angles underneath; meta `<n> STOPS / LAST hh:mm:ss`. SWEEP rail tab opens the Sweep view (DESIGN.md section 4). Control row status line shows `SWEEP RUNNING 3/8` while it runs. The latest panorama is served at `/api/panorama/latest.jpg` behind the same origin check.
+
+DONE WHEN: two sweeps in a row with a person added between them produces exactly one CHANGE at the right stop; a key press mid-sweep aborts it; the feed stays at 25+ FPS during a sweep.
+
+## Stays for home (Phase 3)
+RF spectrum and airspace panels (need the RTL-SDR), Arduino and servos, Arducam swap, controller testing on the real turret, recording the demo sessions for the hosted replay, and Step 11 if it slipped.

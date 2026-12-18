@@ -15,7 +15,7 @@ Dark operator console. Calm by default, colour only where something needs attent
 - One accent colour (cyan) for anything the operator controls or has selected.
 - Amber means new or needs attention. Red means anomaly or error. Green means healthy.
 - Readouts, IDs, numbers and timestamps are monospace. Panel titles and buttons are Inter.
-- No gradients, no rounded "card" look, no drop shadows. 1 px borders, 4 px corner radius at most.
+- No gradients (one exception: the zoom vignette on the feed), no rounded "card" look, no drop shadows. 1 px borders, 4 px corner radius at most.
 
 ## 2. Tokens
 
@@ -102,7 +102,7 @@ Viewport rules:
 
 ## 4. Regions
 
-**Top bar.** Left: target icon (circle + crosshair) in ACCENT, "MISSION CONSOLE", and under it "SITE 01 / DESK TURRET" in TEXT_MUTED mono. Middle: status chips in order CAM, TURRET, SDR, ADS-B, INPUT. Right: UTC clock, local clock, REC indicator (red dot + elapsed time, only while recording).
+**Top bar.** Left: target icon (circle + crosshair) in ACCENT, "MISSION CONSOLE", and under it "SITE 01 / DESK TURRET" in TEXT_MUTED mono. Middle: status chips in order CAM, DET, TURRET, SDR, ADS-B, INPUT. DET (Phase 2): `DET  OK  10 Hz`, `DET  LOADING` (WARN), `DET  ERR`, or `DET  OFF`. Right: UTC clock, local clock, REC indicator (red dot + elapsed time, only while recording).
 
 **Status chip.** Mono 11, 4 x 8 padding, 1 px border, radius 3. Five states:
 | State | Text | Border | Example |
@@ -122,8 +122,19 @@ Viewport rules:
 - Top centre: heading tape for pan (ticks every 30 deg, current heading bright, ACCENT caret under it).
 - Centre: crosshair, four ACCENT strokes 2 px wide, 18 px long, 20 px gap in the middle. The crosshair only shows while there is live video. With no video (NO SIGNAL, LINK LOST) it is hidden, in the console feed and in focus view.
 - Right edge, vertically centred: tilt ladder (+20, +10, current, -10, -20), current value bright with a caret.
-- Bottom left: PAN, TILT, SLEW, ZOOM readouts. Bottom right: command-to-movement latency.
+- Bottom left: PAN, TILT, SLEW, ZOOM readouts. ZOOM shows level and kind: `ZOOM 2.0x DIGITAL` (or `CAMERA`). Bottom right: command-to-movement latency.
+- **Zoomed (level above 1x):**
+  - The crosshair is replaced by a scope reticle: thin 1 px ACCENT lines running the full width and height of the feed with a 24 px gap at the centre, and small tick marks every 40 px along each line (stadia ticks). Ticks are 6 px long, 1 px wide.
+  - A soft dark vignette at the feed edges (BG at 0 to 45% alpha, radial), strongest at the camera's highest preset. This is the only gradient allowed in the console.
+  - The ZOOM readout turns TEXT_BRIGHT and gains a small level bar: one segment per preset of the current camera (1x, 2x on the Arducam), filled ACCENT up to the current level.
+  - While ADS is held, an `ADS` tag (ACCENT text on HUD_SCRIM) sits next to the ZOOM readout.
+  - The reticle, vignette and level bar animate with the zoom (150 ms ease-out). At 1x everything returns to the normal crosshair.
+- The same rules apply in focus view, which also shows the ZOOM readout bottom left beside PAN and TILT.
 - Detections: 1.5 px WARN box, with a filled WARN label above it in dark text: `TRK-0007  PERSON  0.91`.
+  - NEW tracks: as above.
+  - ACK tracks: 1 px TEXT_SECONDARY box, label on HUD_SCRIM in TEXT_SECONDARY. Still visible, no longer shouting.
+  - LOST tracks: not drawn.
+  - A label that would go off the top edge of the video sits inside the box instead.
 - No video: draw the feed background and a centred `NO SIGNAL` in TEXT_MUTED. Never a black hole.
 
 **Control row.** Buttons 44 px tall. Primary (Start sweep): ACCENT fill, ACCENT_INK text. Secondary (Recentre, Record, Snapshot): SURFACE_RAISED fill, BORDER_STRONG border. Right side: one mono status line in TEXT_MUTED, e.g. `OPERATOR IN CONTROL / SWEEP IDLE / LIMITS PAN ±20 TILT ±11`.
@@ -147,7 +158,23 @@ Viewport rules:
 
 **Empty panel state.** Every panel exists from day one. A panel whose sensor isn't built yet shows its header and, centred in the body, a mono TEXT_MUTED line: `NO SOURCE`, plus a second line saying what will feed it (`RTL-SDR not connected`). This keeps the layout honest and makes the console look like a system with sensors coming online, not an unfinished app.
 
+Tracks has three states. Detector not running: `NO SOURCE` / `Detector not running`. Detector running with nothing found: a single line `No active tracks`. Otherwise, the track list.
+
 Exception: the Event Log is not a sensor. Its empty state is a single centred mono TEXT_MUTED line, `No events yet`, with no NO SOURCE line.
+
+**Thermal view** (THERMAL rail tab, Phase 2). Replaces the main column only. The top bar and right column stay.
+- A permanent banner at the top of the view, WARN text on `#2A2410`: `DATASET PLAYBACK  /  KAIST MULTISPECTRAL  /  NOT LIVE`. It can never be hidden, so no one mistakes it for the turret's camera.
+- Two panes side by side, RGB left and THERMAL right, each 4:3 (the dataset's shape), with the same detection box styles as the feed. Each box label adds the modality that saw it: `RGB`, `THM` or `BOTH`.
+- Under the panes: a segmented mode toggle (RGB / THERMAL / FUSED), sequence picker, DAY / NIGHT filter, play, pause and a scrub bar.
+- A metrics strip under that, mono: recall and false positives per mode for the selected subset, e.g. `NIGHT  RECALL  RGB 0.41  THM 0.78  FUSED 0.83`. Numbers come from the evaluation script.
+
+**Sweep view** (SWEEP rail tab, Phase 2). Replaces the main column only.
+- The latest panorama, full width of the main column, stop angles underneath, changes boxed in WARN.
+- Under it, the previous sweep's panorama at the same scale, dimmed (60% opacity), so the change is visible by comparison.
+- A list of this sweep's changes on the right of the view (same row style as Tracks). Clicking one sends the turret to that stop's angle.
+- The Start sweep button and the status line stay in the control row.
+
+**Replay banner** (hosted replay, Step 8). A slim bar under the top bar, TEXT on SURFACE_RAISED: `REPLAY  /  RECORDED <date>  /  <location label>`, with play, pause and the scrub bar. Controls that would command hardware are hidden, not disabled.
 
 ## 5. Rules
 
