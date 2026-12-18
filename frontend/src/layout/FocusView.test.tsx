@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MockSource } from "../data/mockSource";
-import type { ConsoleSource, ConsoleState } from "../data/source";
+import { NOTHING_CONNECTED, type ConsoleSource, type ConsoleState } from "../data/source";
 import { App } from "./App";
 
 const user = userEvent.setup();
@@ -19,8 +19,8 @@ function open(url: string, source: ConsoleSource = new MockSource()) {
 }
 
 function sourceOf(change: Partial<ConsoleState>): ConsoleSource {
-  const state = { ...new MockSource().getState(), ...change };
-  return { getState: () => state, subscribe: () => () => {} };
+  const snapshot = { state: { ...NOTHING_CONNECTED, ...change }, log: [] };
+  return { getSnapshot: () => snapshot, subscribe: () => () => {} };
 }
 
 beforeEach(() => window.history.pushState(null, "", "/"));
@@ -128,7 +128,7 @@ test("the source stays subscribed and the rail tab stays selected across switche
   const unsubscribe = vi.fn();
   const mock = new MockSource();
   const subscribe = vi.fn(() => unsubscribe);
-  open("/", { getState: () => mock.getState(), subscribe });
+  open("/", { getSnapshot: () => mock.getSnapshot(), subscribe });
 
   await user.click(screen.getByRole("button", { name: "THERMAL" }));
   for (let i = 0; i < 3; i++) {
@@ -162,7 +162,7 @@ test("shows mock values, with no crosshair while there is no video", () => {
 });
 
 test("reads its values from state, with the crosshair when the camera is live", () => {
-  const { links, turret } = new MockSource().getState();
+  const { links, turret } = NOTHING_CONNECTED;
   open(
     "/?view=focus",
     sourceOf({

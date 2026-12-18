@@ -121,6 +121,11 @@ p {
   color: var(--text);
 }
 
+.chip-err {
+  border-color: var(--err);
+  color: var(--err);
+}
+
 .clocks {
   display: flex;
   gap: var(--space-4);
@@ -330,6 +335,33 @@ p {
   justify-content: center;
   gap: 6px;
   padding-bottom: var(--space-3);
+}
+
+.log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.log li {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+.log-kind {
+  color: var(--text-secondary);
+}
+
+.log-kind-err {
+  color: var(--err);
 }
 
 /* Focus view: the largest 16:9 video that fits the window, with the HUD on top. */

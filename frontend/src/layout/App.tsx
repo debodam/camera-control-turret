@@ -14,7 +14,7 @@ function isTyping(target: EventTarget | null): boolean {
 /** Holds what both views share, so switching between them never reconnects the source. */
 export function App({ source }: { source: ConsoleSource }) {
   const subscribe = useCallback((listener: () => void) => source.subscribe(listener), [source]);
-  const state = useSyncExternalStore(subscribe, () => source.getState());
+  const { state, log } = useSyncExternalStore(subscribe, () => source.getSnapshot());
   const [activeTab, setActiveTab] = useState("LIVE");
   const { focused, enter, leave } = useFocusView();
 
@@ -50,6 +50,7 @@ export function App({ source }: { source: ConsoleSource }) {
   ) : (
     <Console
       state={state}
+      log={log}
       activeTab={activeTab}
       onSelectTab={setActiveTab}
       expandRef={switchButton}

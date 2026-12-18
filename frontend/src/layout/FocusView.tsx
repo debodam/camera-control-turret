@@ -3,7 +3,7 @@ import { Button } from "../components/Button";
 import { Chip } from "../components/Chip";
 import { Crosshair } from "../components/Crosshair";
 import { useClock } from "../components/useClock";
-import type { ConsoleState } from "../data/source";
+import { LINK_LOST, type ConsoleState } from "../data/source";
 
 interface FocusViewProps {
   state: ConsoleState;
@@ -32,6 +32,7 @@ export function FocusView({ state, backRef, onBack }: FocusViewProps) {
         <div className="hud hud-top-left">
           <h1>MISSION CONSOLE</h1>
           <div className="hud-chips">
+            {state.links.backend === LINK_LOST && <Chip level="err">LINK LOST</Chip>}
             <Chip level="off">{`CAM ${state.links.cam}`}</Chip>
             <Chip level="off">{`TURRET ${state.links.turret}`}</Chip>
           </div>

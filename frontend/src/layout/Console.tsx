@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type MouseEventHandler, type Ref } from "react";
-import type { ConsoleState } from "../data/source";
+import type { ConsoleEvent, ConsoleState } from "../data/source";
 import { Airspace } from "../panels/Airspace";
 import { ControlRow } from "../panels/ControlRow";
 import { EventLog } from "../panels/EventLog";
@@ -24,13 +24,21 @@ function getZoom(): number {
 
 interface ConsoleProps {
   state: ConsoleState;
+  log: readonly ConsoleEvent[];
   activeTab: string;
   onSelectTab: (tab: string) => void;
   expandRef: Ref<HTMLButtonElement>;
   onExpand: MouseEventHandler;
 }
 
-export function Console({ state, activeTab, onSelectTab, expandRef, onExpand }: ConsoleProps) {
+export function Console({
+  state,
+  log,
+  activeTab,
+  onSelectTab,
+  expandRef,
+  onExpand,
+}: ConsoleProps) {
   const zoom = useSyncExternalStore(onResize, getZoom);
   const narrow = zoom < 1;
 
@@ -52,7 +60,7 @@ export function Console({ state, activeTab, onSelectTab, expandRef, onExpand }: 
           <Tracks />
           <Rf />
           <Airspace />
-          <EventLog />
+          <EventLog log={log} />
         </aside>
       </div>
     </>
