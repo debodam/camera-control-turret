@@ -97,6 +97,7 @@ DONE WHEN: F and the button both enter, Esc and the button both leave, `?view=fo
 - FastAPI app with `/api/health` and `/ws`. Sends state at 15 Hz and events as they happen.
 - `LiveSource` in the frontend. A switch (URL param `?source=mock|live`, default live in dev) picks the source.
 - Backend down: the console shows the LINK LOST state from DESIGN.md section 4 (ERR chip first, other chips OFF, feed NO SIGNAL), keeps rendering, and reconnects automatically with backoff.
+- Backend frozen: the console also shows LINK LOST after 1 s with no state message (15 missed snapshots), even if the socket is still open. It recovers on the next state message. The event log records it like a dropped connection: one "Console disconnected", then one "Console connected" on recovery.
 - Access: uvicorn binds to 127.0.0.1 only. The WebSocket and video endpoints reject any request whose `Origin` isn't on the allowlist in `config.py` (the Vite dev server and the built console's local origin). Nothing on the network can reach the backend.
 - Event log panel goes live: session start, console connected, console disconnected.
 
@@ -105,6 +106,7 @@ DONE WHEN: stopping and restarting the backend shows the disconnect and recovers
 ## Step 3: Live video
 - Pocket 3 in USB webcam mode. A helper script lists camera indexes and resolutions.
 - Capture 1920 x 1080 on a background thread that keeps only the newest frame. Serve it as MJPEG at `/video.mjpg`.
+- The feed is an `<img crossorigin="anonymous">`, so the browser sends an `Origin` header. A plain `<img>` sends none and would be refused. `/video.mjpg` uses the same allowlist check as `/ws` and returns `Access-Control-Allow-Origin` for allowed origins. The header was confirmed in Chrome only, so check Safari and Firefox before relying on them.
 - Feed panel shows the stream. CAM chip from state: `CAM  OK  <fps> FPS` or `CAM  LOST`.
 - Camera unplugged: NO SIGNAL, retry every 2 s, recover on replug. Events logged.
 - Check the Pocket 3 feed is clean (no on-screen overlays). If not, turn them off on the camera, not in code.
@@ -119,6 +121,7 @@ DONE WHEN: HUD matches the design and moves with state, with no drop in feed FPS
 ## Step 5: Turret interface + movement (backend)
 - `turret/base.py`: `set_rate(pan, tilt)`, `set_target(pan, tilt)`, `update(dt) -> (pan, tilt)`, `limits`, `link_status`. Nothing outside `turret/` knows which turret is plugged in.
 - Safety watchdog: if no command arrives for 250 ms, rates go to zero. The turret never keeps moving because a browser tab froze.
+- The watchdog runs inside the backend, so it can't help if the backend itself freezes. Any real turret (5A, or the Arduino later) also needs a stop that works without the backend, in its firmware or a separate process. SimTurret doesn't need one.
 - 5A (max 2 hours): drive the Pocket 3 gimbal through the unofficial Pocket3-Controller Mac app (YuhuanStudio, MCP tools `move_gimbal` / `stop_gimbal`). Requires macOS 27 on Apple Silicon, and our backend must still receive video. Any failure: stop, go to 5B.
 - 5B (fallback): SimTurret. A 960 x 540 window cut from the 1080p frame before it is encoded, moved by pan and tilt. Limits pan ±20, tilt ±11. Max slew 90 deg/s.
 - TURRET chip shows SIM or POCKET3. Event log records it.
