@@ -3,10 +3,10 @@
 Source of truth for how the console looks. The images in this folder show the target:
 
 - `console-full.png`: the April target, every panel live.
-- `console-foundation.png`: the earlier video-only HUD idea (kept for reference, superseded by the shell-first plan).
-- `*.reference.html`: the design source. Use it for exact colours, sizes and copy. It is a design file, not app code.
+- `console-foundation.png`: an earlier video-only HUD idea, kept for reference only.
+- `*.reference.html`: the design source. Use it for exact colours, sizes and copy. It is a design file, not app code, but its markup and inline styles translate almost directly into React components and CSS.
 
-The console is built in **pygame**. Everything below is in pixels for a fixed **1440 x 820** window.
+The console is a **React (Vite + TypeScript) web app**. It is designed at a **1440 x 820** viewport. Sizes below are CSS pixels.
 
 ## 1. Look
 
@@ -19,7 +19,7 @@ Dark operator console. Calm by default, colour only where something needs attent
 
 ## 2. Tokens
 
-Put these in `console/theme.py`. Nothing else in the code hardcodes a colour or font size.
+Put these in `frontend/src/styles/tokens.css` as CSS custom properties (`--bg`, `--surface`, `--accent`, ...). Components use the variables only. No hex values anywhere else in the frontend.
 
 ### Colours
 | Name | Hex | Use |
@@ -41,7 +41,7 @@ Put these in `console/theme.py`. Nothing else in the code hardcodes a colour or 
 | HUD_SCRIM | `#0B0E11` at 72 to 80% alpha | Backing behind any text drawn over video |
 
 ### Fonts
-Bundle the TTFs in `assets/fonts/` (both are SIL Open Font License, free to ship):
+Self-host them with the `@fontsource/inter` and `@fontsource/jetbrains-mono` npm packages (both fonts are SIL Open Font License). No Google Fonts request at runtime, so the console works offline:
 - **Inter**: Regular 400, Medium 500, SemiBold 600
 - **JetBrains Mono**: Regular 400, Medium 500, SemiBold 600
 
@@ -57,7 +57,7 @@ Bundle the TTFs in `assets/fonts/` (both are SIL Open Font License, free to ship
 ### Spacing
 Base unit 4. Panel padding 12. Gap between panels 12. Row padding inside lists 10 x 12.
 
-## 3. Layout (1440 x 820)
+## 3. Layout (designed at 1440 x 820)
 
 ```
 y=0    +--------------------------------------------------------------------------+
@@ -88,7 +88,9 @@ y=820  +------+------------------------------------------------+----------------
 | Airspace | 1068 | 462 | 360 | 190 |
 | Event log | 1068 | 664 | 360 | 144 |
 
-Keep these numbers in one `layout.py` as named rects so a panel never computes its own position.
+Build it as one CSS grid: columns `72px 1fr 360px`, rows `56px 1fr`, 12 px gaps inside the content area. The feed keeps `aspect-ratio: 16 / 9`. The right column is a flex column with the four panel heights above (event log takes the rest). The pixel table is the target at 1440 x 820, not absolute positioning.
+
+Viewport rules: minimum supported width 1280. Wider screens give the extra width to the feed column. Below 1280 (phones, small tablets), show a short "Best viewed on a desktop" notice above a scaled-down console rather than a broken layout.
 
 ## 4. Regions
 
@@ -123,8 +125,9 @@ Keep these numbers in one `layout.py` as named rects so a panel never computes i
 
 ## 5. Rules
 
-- Colours, fonts and sizes come only from `theme.py`. Positions come only from `layout.py`.
-- Every panel draws from `ConsoleState`. Panels never talk to each other or to hardware.
+- Colours, fonts and sizes come only from `tokens.css`. The grid lives in one layout component.
+- Every panel renders from the console state provided by the active data source (mock, live or replay). Panels never talk to each other, to the backend or to hardware directly.
 - Text over video always has a scrim behind it.
 - Colours that mean different things also differ in brightness, so the console still reads for colour-blind users.
-- The frame rate shows in the CAM chip. Drawing the interface must not drop the feed below 25 FPS.
+- The frame rate shows in the CAM chip. The UI must not drop the displayed feed below 25 FPS.
+- Buttons are real `<button>` elements with visible focus states. Keyboard driving must not fire while the operator is typing in an input.

@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.debug/
+.DS_Store
+node_modules/
+frontend/dist/
+sessions/
+.env
