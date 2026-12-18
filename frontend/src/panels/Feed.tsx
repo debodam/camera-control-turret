@@ -1,17 +1,20 @@
 import type { MouseEventHandler, Ref } from "react";
+import { FeedHud } from "../components/FeedHud";
 import { Video } from "../components/Video";
 import type { ConsoleState } from "../data/source";
 
 interface FeedProps {
   state: ConsoleState;
+  showHud: boolean;
   expandRef: Ref<HTMLButtonElement>;
   onExpand: MouseEventHandler;
 }
 
-export function Feed({ state, expandRef, onExpand }: FeedProps) {
+export function Feed({ state, showHud, expandRef, onExpand }: FeedProps) {
   return (
     <section className="feed" aria-label="Live feed">
       {state.links.cam === "OK" ? <Video /> : <p className="mono muted">NO SIGNAL</p>}
+      {showHud && <FeedHud state={state} />}
       <button
         ref={expandRef}
         type="button"

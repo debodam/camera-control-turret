@@ -28,7 +28,17 @@ class Links(BaseModel):
 class Cam(BaseModel):
     fps: float = 0.0
     name: str | None = None
-    zoom: float = 1.0
+
+
+class Zoom(BaseModel):
+    """Magnification. Nothing changes it until Step 6b."""
+
+    level: float = 1.0
+    target: float = 1.0
+    base: float = 1.0
+    max: float = 4.0
+    ads: bool = False
+    kind: Literal["DIGITAL", "CAMERA"] = "DIGITAL"
 
 
 class Limits(BaseModel):
@@ -50,6 +60,7 @@ class ConsoleState(BaseModel):
     t: float = Field(default_factory=time.time)
     links: Links = Links()
     cam: Cam = Cam()
+    zoom: Zoom = Zoom()
     turret: Turret = Turret()
     latency_ms: float | None = None
     mode: Literal["DAY", "NIGHT"] = "DAY"

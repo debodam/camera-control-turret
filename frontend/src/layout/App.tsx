@@ -16,6 +16,7 @@ export function App({ source }: { source: ConsoleSource }) {
   const subscribe = useCallback((listener: () => void) => source.subscribe(listener), [source]);
   const { state, log } = useSyncExternalStore(subscribe, () => source.getSnapshot());
   const [activeTab, setActiveTab] = useState("LIVE");
+  const [showHud, setShowHud] = useState(true);
   const { focused, enter, leave } = useFocusView();
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export function App({ source }: { source: ConsoleSource }) {
       if (isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key.toLowerCase() === "f") enter();
       if (event.key === "Escape") leave();
+      if (event.key.toLowerCase() === "h" && !event.repeat) setShowHud((shown) => !shown);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -46,11 +48,17 @@ export function App({ source }: { source: ConsoleSource }) {
   }, [focused]);
 
   return focused ? (
-    <FocusView state={state} backRef={switchButton} onBack={switchOnClick(leave)} />
+    <FocusView
+      state={state}
+      showHud={showHud}
+      backRef={switchButton}
+      onBack={switchOnClick(leave)}
+    />
   ) : (
     <Console
       state={state}
       log={log}
+      showHud={showHud}
       activeTab={activeTab}
       onSelectTab={setActiveTab}
       expandRef={switchButton}

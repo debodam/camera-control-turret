@@ -153,6 +153,7 @@ test("shows mock values, with no crosshair while there is no video", () => {
     "0.0 FPS",
     "PAN +000.0°",
     "TILT +000.0°",
+    "ZOOM 1.0x DIGITAL",
     "DAY",
   ]) {
     expect(text).toContain(part);
@@ -167,7 +168,7 @@ test("reads its values from state, with the crosshair when the camera is live", 
     "/?view=focus",
     sourceOf({
       links: { ...links, cam: "OK" },
-      cam: { fps: 29.8, name: "", zoom: 1 },
+      cam: { fps: 29.8, name: "" },
       turret: { ...turret, pan: 12.4, tilt: -4 },
       mode: "NIGHT",
     }),

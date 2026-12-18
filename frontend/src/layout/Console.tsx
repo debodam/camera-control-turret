@@ -25,6 +25,7 @@ function getZoom(): number {
 interface ConsoleProps {
   state: ConsoleState;
   log: readonly ConsoleEvent[];
+  showHud: boolean;
   activeTab: string;
   onSelectTab: (tab: string) => void;
   expandRef: Ref<HTMLButtonElement>;
@@ -34,6 +35,7 @@ interface ConsoleProps {
 export function Console({
   state,
   log,
+  showHud,
   activeTab,
   onSelectTab,
   expandRef,
@@ -52,7 +54,7 @@ export function Console({
         <TopBar state={state} />
         <Rail active={activeTab} onSelect={onSelectTab} />
         <main className="main">
-          <Feed state={state} expandRef={expandRef} onExpand={onExpand} />
+          <Feed state={state} showHud={showHud} expandRef={expandRef} onExpand={onExpand} />
           <ControlRow state={state} />
           <Panorama />
         </main>

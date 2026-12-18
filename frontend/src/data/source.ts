@@ -10,7 +10,15 @@ export interface ConsoleState {
     adsb: string;
     input: string;
   };
-  cam: { fps: number; name: string | null; zoom: number };
+  cam: { fps: number; name: string | null };
+  zoom: {
+    level: number;
+    target: number;
+    base: number;
+    max: number;
+    ads: boolean;
+    kind: "DIGITAL" | "CAMERA";
+  };
   turret: {
     pan: number;
     tilt: number;
@@ -50,7 +58,8 @@ export const NOTHING_CONNECTED: ConsoleState = {
     adsb: "OFF",
     input: "KEYBOARD",
   },
-  cam: { fps: 0, name: null, zoom: 1 },
+  cam: { fps: 0, name: null },
+  zoom: { level: 1, target: 1, base: 1, max: 4, ads: false, kind: "DIGITAL" },
   turret: {
     pan: 0,
     tilt: 0,

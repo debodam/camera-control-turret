@@ -222,4 +222,4 @@ def test_state_carries_the_camera(fake_camera):
     assert states[-1].links.cam == "OK"
     assert states[-1].cam.name == "Osmo Pocket 3"
     assert states[-1].cam.fps > 0
-    assert states[-1].cam.zoom == 1
+    assert states[-1].zoom.level == 1
