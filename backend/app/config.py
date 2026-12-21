@@ -1,6 +1,7 @@
 """Every tunable number."""
 
 import os
+from pathlib import Path
 
 # Only this computer can reach the backend.
 HOST = "127.0.0.1"
@@ -26,6 +27,17 @@ CAMERA_MATCH = "iPhone"
 # Device names can contain the owner's name, so they never leave the backend.
 # This is the only camera name the console sees (cam.name).
 CAMERA_DISPLAY_NAME = "iPhone"
+
+# "camera" for the live camera, "file" to play VIDEO_FILE in its place (V1): looping, at
+# real-time speed. Both can be set from the environment:
+#   CAMERA_SOURCE=file VIDEO_FILE=clips/test1.mov ./dev.sh
+# A relative VIDEO_FILE is relative to backend/. Clips live in backend/clips/, which git
+# ignores: footage of people is never committed. The path is never logged or sent.
+CAMERA_SOURCE = os.environ.get("CAMERA_SOURCE", "camera")
+VIDEO_FILE = Path(__file__).parent.parent / os.environ.get("VIDEO_FILE", "clips/test1.mov")
+# The only name the console sees for a clip (cam.name). A clip uses the camera's HFOV and
+# lens base below: clips are shot on the same lens.
+VIDEO_DISPLAY_NAME = "Clip"
 # Horizontal field of view in degrees, sent as cam.hfov for the reticle's degree marks.
 # ESTIMATE, measure after Jan 11 (tools/measure_hfov.md). This is the iPhone's 0.5x
 # ultra-wide lens (set in the macOS Video menu), about 13 mm full-frame equivalent:

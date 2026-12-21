@@ -11,3 +11,4 @@ frontend/dist/
 sessions/
 .env
 *.tsbuildinfo
+backend/clips/
