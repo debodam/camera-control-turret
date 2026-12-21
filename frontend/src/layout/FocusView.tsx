@@ -2,8 +2,8 @@ import type { MouseEventHandler, Ref } from "react";
 import { Button } from "../components/Button";
 import { CamChip } from "../components/CamChip";
 import { Chip } from "../components/Chip";
-import { Crosshair } from "../components/Crosshair";
 import { ModeBadge, Readouts } from "../components/Readouts";
+import { Reticle } from "../components/Reticle";
 import { useClock } from "../components/useClock";
 import { Video } from "../components/Video";
 import { LINK_LOST, type ConsoleState } from "../data/source";
@@ -24,7 +24,7 @@ export function FocusView({ state, showHud, backRef, onBack }: FocusViewProps) {
         {state.links.cam === "OK" ? (
           <>
             <Video />
-            {showHud && <Crosshair />}
+            {showHud && <Reticle hfov={state.cam.hfov} />}
           </>
         ) : (
           <p className="no-signal mono muted">NO SIGNAL</p>

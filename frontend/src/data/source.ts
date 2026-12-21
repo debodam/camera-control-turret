@@ -10,7 +10,8 @@ export interface ConsoleState {
     adsb: string;
     input: string;
   };
-  cam: { fps: number; name: string | null };
+  /** `hfov`: horizontal field of view in degrees at 1x. Null until the backend sends it. */
+  cam: { fps: number; name: string | null; hfov: number | null };
   zoom: {
     level: number;
     target: number;
@@ -58,7 +59,7 @@ export const NOTHING_CONNECTED: ConsoleState = {
     adsb: "OFF",
     input: "KEYBOARD",
   },
-  cam: { fps: 0, name: null },
+  cam: { fps: 0, name: null, hfov: null },
   zoom: { level: 1, target: 1, base: 1, max: 4, ads: false, kind: "DIGITAL" },
   turret: {
     pan: 0,

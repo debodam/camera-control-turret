@@ -45,6 +45,7 @@ def test_config_values():
     values = runpy.run_path(config.__file__)
     assert values["CAMERA_MATCH"] == "iPhone"
     assert values["CAMERA_DISPLAY_NAME"] == "iPhone"
+    assert values["CAMERA_HFOV_DEG"] == 108
     assert values["FRAME_SIZE"] == (1920, 1080)
     assert values["JPEG_QUALITY"] == 80
     assert values["CAMERA_RETRY_S"] == 2
@@ -312,5 +313,6 @@ def test_state_carries_the_camera(fake_camera):
     states = [ConsoleState.model_validate(m) for m in messages if m["type"] == "state"]
     assert states[-1].links.cam == "OK"
     assert states[-1].cam.name == "iPhone"
+    assert states[-1].cam.hfov == config.CAMERA_HFOV_DEG
     assert states[-1].cam.fps > 0
     assert states[-1].zoom.level == 1

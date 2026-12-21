@@ -19,7 +19,7 @@ const brightHeading = () => document.querySelector(".heading-ticks .current");
 test("the feed HUD reads its values from state", () => {
   open("/", {
     links: { ...links, cam: "OK" },
-    cam: { fps: 30, name: "Osmo Pocket 3" },
+    cam: { fps: 30, name: "Osmo Pocket 3", hfov: 69 },
     zoom: { level: 2, target: 2, base: 2, max: 4, ads: false, kind: "CAMERA" },
     turret: { ...turret, pan: 12.4, tilt: -4, slew: 38.2 },
     latency_ms: 41.3,
@@ -34,12 +34,12 @@ test("the feed HUD reads its values from state", () => {
   ]) {
     expect(hud()?.textContent).toContain(part);
   }
-  expect(hud()?.querySelector(".crosshair")).toBeTruthy();
+  expect(hud()?.querySelector(".reticle")).toBeTruthy();
 });
 
-test("with nothing connected, the HUD has no crosshair, camera name or latency", () => {
+test("with nothing connected, the HUD has no reticle, camera name or latency", () => {
   open("/");
-  expect(hud()?.querySelector(".crosshair")).toBeNull();
+  expect(hud()?.querySelector(".reticle")).toBeNull();
   expect(hud()?.querySelector(".camera-label")?.textContent).toBe("CAM 01");
   expect(hud()?.textContent).toContain("LATENCY CMD→MOVE --");
 });
