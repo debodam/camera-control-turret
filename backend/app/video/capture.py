@@ -7,7 +7,7 @@ from collections import deque
 from collections.abc import AsyncIterator, Callable
 
 import cv2
-from AVFoundation import AVCaptureDevice, AVMediaTypeVideo
+from AVFoundation import AVCaptureDevice, AVMediaTypeMuxed, AVMediaTypeVideo
 from CoreFoundation import (
     CFRunLoopRunInMode,
     kCFRunLoopDefaultMode,
@@ -26,18 +26,31 @@ def refresh_camera_list() -> None:
 
 
 def camera_names() -> list[str]:
-    """The cameras in OpenCV's order, which is by unique ID."""
-    devices = AVCaptureDevice.devicesWithMediaType_(AVMediaTypeVideo)
+    """The cameras in OpenCV's index order: video and muxed devices, sorted by unique ID.
+    This is how OpenCV builds its own list. It only changes in refresh_camera_list."""
+    devices = [
+        *AVCaptureDevice.devicesWithMediaType_(AVMediaTypeVideo),
+        *AVCaptureDevice.devicesWithMediaType_(AVMediaTypeMuxed),
+    ]
     return [device.localizedName() for device in sorted(devices, key=lambda d: d.uniqueID())]
 
 
+def find_camera_index(names: list[str]) -> int | None:
+    """The index of the first name containing CAMERA_MATCH, ignoring case. None if none does."""
+    match = config.CAMERA_MATCH.casefold()
+    if not match:
+        return None  # An empty match would pick any camera.
+    return next((i for i, name in enumerate(names) if match in name.casefold()), None)
+
+
 def open_camera() -> cv2.VideoCapture | None:
-    # With our camera unplugged, its index can be the laptop's own camera. This reads the same
-    # list OpenCV does, and that list only changes in refresh_camera_list.
-    if camera_names()[config.CAMERA_INDEX :][:1] != [config.CAMERA_MACOS_NAME]:
+    names = camera_names()
+    index = find_camera_index(names)
+    if index is None:
         return None
-    capture = cv2.VideoCapture(config.CAMERA_INDEX)
-    if not capture.isOpened():
+    capture = cv2.VideoCapture(index)
+    # OpenCV reads the list again as it opens. If it changed, the index may be another camera.
+    if not capture.isOpened() or camera_names() != names:
         capture.release()
         return None
     width, height = config.FRAME_SIZE

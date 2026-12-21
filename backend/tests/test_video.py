@@ -3,8 +3,10 @@ import runpy
 import threading
 import time
 from types import SimpleNamespace
+from typing import ClassVar
 
 import cv2
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -41,7 +43,8 @@ def run(scenario) -> list[str]:
 
 def test_config_values():
     values = runpy.run_path(config.__file__)
-    assert values["CAMERA_NAME"] == "Osmo Pocket 3"
+    assert values["CAMERA_MATCH"] == "iPhone"
+    assert values["CAMERA_DISPLAY_NAME"] == "iPhone"
     assert values["FRAME_SIZE"] == (1920, 1080)
     assert values["JPEG_QUALITY"] == 80
     assert values["CAMERA_RETRY_S"] == 2
@@ -156,30 +159,118 @@ class FakeDevice:
         self.uniqueID = lambda: unique_id
 
 
+# Unique IDs as macOS reports them. OpenCV's index order sorts by them.
 MACBOOK = FakeDevice("MacBook Pro Camera", "6C707041")
 POCKET = FakeDevice("OsmoPocket3", "0x21000002ca30023")
+# Shaped like a real Continuity Camera name, which includes the owner's name.
+PRIVATE_NAME = "Sam’s iPhone Camera"
+IPHONE = FakeDevice(PRIVATE_NAME, "A1B2C3D4-0000-0000-0000-000000000001")
+MUXED = FakeDevice("DV Camcorder", "0x0000000000000001")
+
+
+class FakeCapture:
+    """Records which index OpenCV was asked to open, and gives frames."""
+
+    opened: ClassVar[list[int]] = []
+
+    def __init__(self, index: int) -> None:
+        FakeCapture.opened.append(index)
+        self.released = False
+
+    isOpened = staticmethod(lambda: True)
+    set = staticmethod(lambda *_: True)
+
+    def read(self):
+        time.sleep(0.01)
+        return True, np.zeros((16, 16, 3), np.uint8)
+
+    def release(self) -> None:
+        self.released = True
+
+
+@pytest.fixture
+def devices(monkeypatch, real_open_camera):
+    """Real open_camera, over a fake device list. Set .video and .muxed."""
+    listed = SimpleNamespace(video=[], muxed=[])
+
+    def devices_with_media_type(kind):
+        return listed.video if kind == capture.AVMediaTypeVideo else listed.muxed
+
+    monkeypatch.setattr(capture, "AVCaptureDevice", SimpleNamespace(devicesWithMediaType_=devices_with_media_type))
+    monkeypatch.setattr(cv2, "VideoCapture", FakeCapture)
+    monkeypatch.setattr(capture, "open_camera", real_open_camera)
+    FakeCapture.opened = []
+    return listed
 
 
 @pytest.mark.parametrize(
-    ("devices", "opened"),
-    [([], []), ([MACBOOK], []), ([POCKET], [0]), ([MACBOOK, POCKET], [0])],
-    ids=["none", "only-the-laptop", "only-ours", "laptop-listed-first"],
+    ("match", "video", "opened"),
+    [
+        ("iPhone", [], []),
+        ("iPhone", [MACBOOK], []),
+        ("iPhone", [IPHONE], [0]),
+        ("iPhone", [IPHONE, MACBOOK], [1]),  # the iPhone's ID sorts after the MacBook's
+        ("IPHONE", [MACBOOK, POCKET, IPHONE], [2]),
+        ("iphone", [IPHONE, POCKET], [1]),
+        ("OsmoPocket3", [MACBOOK, POCKET, IPHONE], [0]),
+        ("OsmoPocket3", [MACBOOK, IPHONE], []),
+        ("", [MACBOOK], []),
+    ],
+    ids=[
+        "nothing",
+        "only-the-laptop",
+        "only-the-iphone",
+        "laptop-first-in-the-list",
+        "upper-case-match",
+        "lower-case-match",
+        "pocket3",
+        "pocket3-unplugged",
+        "empty-match",
+    ],
 )
-def test_only_ever_opens_our_camera(monkeypatch, real_open_camera, devices, opened):
-    indexes = []
+def test_opens_only_the_matching_camera(monkeypatch, devices, match, video, opened):
+    monkeypatch.setattr(config, "CAMERA_MATCH", match)
+    devices.video = video
+    capture.open_camera()
+    assert FakeCapture.opened == opened
 
-    class FakeCapture:
+
+def test_muxed_devices_count_in_the_index_order(devices):
+    # OpenCV adds muxed devices to its list, so they shift the indexes after them.
+    devices.video, devices.muxed = [IPHONE, MACBOOK], [MUXED]
+    capture.open_camera()
+    assert FakeCapture.opened == [2]
+
+
+def test_does_not_use_a_camera_if_the_list_changed_while_opening(monkeypatch, devices):
+    devices.video = [IPHONE]
+    opened = []
+
+    class ListChanges(FakeCapture):
         def __init__(self, index: int) -> None:
-            indexes.append(index)
+            super().__init__(index)
+            opened.append(self)
+            devices.video = [MACBOOK, IPHONE]
 
-        isOpened = staticmethod(lambda: True)
-        set = staticmethod(lambda *_: True)
+    monkeypatch.setattr(cv2, "VideoCapture", ListChanges)
+    assert capture.open_camera() is None
+    assert opened[0].released
 
-    lister = SimpleNamespace(devicesWithMediaType_=lambda _: devices)
-    monkeypatch.setattr(capture, "AVCaptureDevice", lister)
-    monkeypatch.setattr(cv2, "VideoCapture", FakeCapture)
-    real_open_camera()
-    assert indexes == opened
+
+def test_the_device_name_never_leaves_the_backend(devices, caplog, capfd):
+    devices.video = [MACBOOK, IPHONE]
+    with (
+        TestClient(app) as client,
+        client.websocket_connect("/ws", headers={"origin": ORIGIN}) as ws,
+    ):
+        messages = [ws.receive_text() for _ in range(25)]
+    assert any('"cam":"OK"' in m for m in messages)
+    assert any('"Camera connected"' in m for m in messages)
+    assert any('"name":"iPhone"' in m for m in messages)
+    out, err = capfd.readouterr()
+    for text in [*messages, caplog.text, out, err]:
+        assert PRIVATE_NAME not in text
+        assert "Sam" not in text
 
 
 @pytest.mark.parametrize("headers", [{}, {"origin": "http://evil.example"}])
@@ -220,6 +311,6 @@ def test_state_carries_the_camera(fake_camera):
         messages = [ws.receive_json() for _ in range(12)]
     states = [ConsoleState.model_validate(m) for m in messages if m["type"] == "state"]
     assert states[-1].links.cam == "OK"
-    assert states[-1].cam.name == "Osmo Pocket 3"
+    assert states[-1].cam.name == "iPhone"
     assert states[-1].cam.fps > 0
     assert states[-1].zoom.level == 1

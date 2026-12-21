@@ -18,10 +18,14 @@ ALLOWED_ORIGINS = frozenset(
     }
 )
 
-# Find the index with tools/list_cameras.py.
-CAMERA_INDEX = 0
-CAMERA_NAME = "Osmo Pocket 3"
-CAMERA_MACOS_NAME = "OsmoPocket3"
+# The camera opened is the first whose device name contains CAMERA_MATCH, ignoring case:
+# "iPhone" for the iPhone (Continuity Camera), "OsmoPocket3" for the Pocket 3.
+# No match means no camera. Another camera is never used instead.
+# List the names with tools/list_cameras.py.
+CAMERA_MATCH = "iPhone"
+# Device names can contain the owner's name, so they never leave the backend.
+# This is the only camera name the console sees (cam.name).
+CAMERA_DISPLAY_NAME = "iPhone"
 FRAME_SIZE = (1920, 1080)
 JPEG_QUALITY = 80
 
