@@ -120,6 +120,11 @@ p {
   color: var(--ok);
 }
 
+.chip-warn {
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+}
+
 .chip-off {
   color: var(--text-muted);
 }
@@ -375,6 +380,52 @@ p {
   margin: var(--space-2) 0 var(--space-3);
 }
 
+/* Test clip switch (V2): the menu opens above the button. */
+.clip-switch {
+  position: relative;
+}
+
+.clip-menu {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 100%;
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+
+.clip-menu-item {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-chip);
+  background: none;
+  color: var(--text);
+  font-size: var(--size-mono-large);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.clip-menu-item:hover {
+  border-color: var(--text-muted);
+}
+
+.clip-menu-item:active {
+  background: var(--surface);
+}
+
+.clip-menu-item[aria-disabled="true"] {
+  border-color: transparent;
+  background: none;
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
 .control-row .status {
   margin-left: auto;
   white-space: nowrap;
@@ -613,9 +664,14 @@ p {
   color: var(--accent-ink);
 }
 
-.hud .mode-night {
+.hud .mode-night,
+.hud .mode-clip {
   background: var(--night-bg);
   color: var(--warn-text);
+}
+
+.hud .mode-clip {
+  font-weight: var(--weight-semibold);
 }
 
 /* Zoom (Step 6b). Sizes from docs/design/zoom-ads.reference.html. */

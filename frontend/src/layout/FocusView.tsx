@@ -2,7 +2,7 @@ import { useRef, type MouseEventHandler, type Ref } from "react";
 import { Button } from "../components/Button";
 import { CamChip } from "../components/CamChip";
 import { Chip } from "../components/Chip";
-import { ModeBadge, Readouts } from "../components/Readouts";
+import { ClipBadge, ModeBadge, Readouts } from "../components/Readouts";
 import { Reticle } from "../components/Reticle";
 import { useClock } from "../components/useClock";
 import { Video } from "../components/Video";
@@ -84,10 +84,17 @@ export function FocusView({ state, showHud, backRef, onBack, send }: FocusViewPr
                     <ZoomHint />
                   </div>
                 )}
+                <ClipBadge state={state} />
                 <ModeBadge mode={state.mode} />
               </div>
             </div>
           </>
+        )}
+        {!showHud && state.cam.source === "clip" && (
+          // Hiding the HUD never hides that this is a test clip.
+          <div className="hud hud-bottom-right">
+            <ClipBadge state={state} />
+          </div>
         )}
       </div>
     </main>

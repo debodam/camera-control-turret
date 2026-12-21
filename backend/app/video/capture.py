@@ -5,6 +5,7 @@ import threading
 import time
 from collections import deque
 from collections.abc import AsyncIterator, Callable
+from pathlib import Path
 
 import cv2
 from AVFoundation import AVCaptureDevice, AVMediaTypeMuxed, AVMediaTypeVideo
@@ -66,20 +67,19 @@ def encode(frame) -> bytes:
     return jpeg.tobytes()
 
 
-def open_source():
-    """The video source from config: the camera, or a clip played as if it were the camera.
-    Both read like a cv2.VideoCapture. Nothing outside video/ knows which one it is."""
-    return open_clip() if config.CAMERA_SOURCE == "file" else open_camera()
-
-
-def source_name() -> str:
-    """The only name for the source that leaves the backend (cam.name)."""
-    return config.VIDEO_DISPLAY_NAME if config.CAMERA_SOURCE == "file" else config.CAMERA_DISPLAY_NAME
+def open_source(clip: Path | None):
+    """The one video source interface: the camera, or the clip at `clip` played as if it
+    were the camera. Both read like a cv2.VideoCapture."""
+    return open_camera() if clip is None else open_clip(clip)
 
 
 class Camera:
-    """The video source: the camera, or a clip standing in for it (see open_source).
-    The thread only captures and encodes. Everything else happens on the event loop."""
+    """The video source: the camera, or a test clip standing in for it (see open_source).
+    The thread only captures and encodes. Everything else happens on the event loop.
+
+    `source` is where the frames on screen come from ("camera" or "clip"). After a switch it
+    changes with the new source's first frame, so the console never labels one as the other.
+    """
 
     def __init__(self, on_event: Callable[[str], None], zoom: DigitalZoom) -> None:
         self._on_event = on_event
@@ -87,6 +87,12 @@ class Camera:
 
     def start(self) -> None:
         self.link = "LOST"
+        # What the thread opens: None for the camera, or a clip. Every start opens the camera,
+        # unless the developer shortcut in config says otherwise.
+        self._clip: Path | None = config.VIDEO_FILE if config.CAMERA_SOURCE == "file" else None
+        self.source = "camera" if self._clip is None else "clip"
+        self._switching = False
+        self._wake = threading.Event()  # set by stop and switch
         self._newest: bytes | None = None
         self._overview: bytes | None = None
         self._new_overview = asyncio.Event()
@@ -100,8 +106,25 @@ class Camera:
 
     async def stop(self) -> None:
         self._stopping.set()
+        self._wake.set()
         await asyncio.to_thread(self._thread.join)
         self._lost_timer.cancel()
+
+    @property
+    def name(self) -> str:
+        """The only name for the source that leaves the backend (cam.name)."""
+        return config.VIDEO_DISPLAY_NAME if self.source == "clip" else config.CAMERA_DISPLAY_NAME
+
+    def switch(self, clip: Path | None) -> None:
+        """Plays the clip at `clip`, or the camera for None. The current source is released
+        first. Opening the new one doesn't count towards CAM LOST, so an intentional switch
+        never says "Camera lost". Call from the event loop."""
+        if clip == self._clip:
+            return
+        self._clip = clip
+        self._switching = True
+        self._lost_timer.cancel()
+        self._wake.set()
 
     @property
     def fps(self) -> float:
@@ -132,21 +155,33 @@ class Camera:
 
     def _capture(self) -> None:
         while not self._stopping.is_set():
-            asyncio.run_coroutine_threadsafe(self._refresh(), self._loop).result()
-            capture = open_source()
+            self._wake.clear()
+            clip = self._clip
+            if clip is None:
+                asyncio.run_coroutine_threadsafe(self._refresh(), self._loop).result()
+            capture = open_source(clip)
+            self._loop.call_soon_threadsafe(self._opened, clip)
             if capture is not None:
                 try:
-                    self._read_until_lost(capture)
+                    self._read_until_lost(capture, "camera" if clip is None else "clip")
                 finally:
                     capture.release()
-            self._stopping.wait(config.CAMERA_RETRY_S)
+            self._wake.wait(config.CAMERA_RETRY_S)  # a switch doesn't wait
 
     async def _refresh(self) -> None:
         refresh_camera_list()
 
-    def _read_until_lost(self, capture: cv2.VideoCapture) -> None:
+    def _opened(self, clip: Path | None) -> None:
+        """After a switch, the new source has CAMERA_LOST_S from now to send a frame."""
+        if self._switching and clip == self._clip:
+            self._switching = False
+            self._lost_timer.cancel()
+            self._lost_timer = self._loop.call_later(config.CAMERA_LOST_S, self._lose)
+
+    def _read_until_lost(self, capture: cv2.VideoCapture, source: str) -> None:
+        """Until the source stops sending, or a switch or stop wakes the thread."""
         last = last_overview = time.monotonic()
-        while not self._stopping.is_set() and time.monotonic() - last < config.CAMERA_LOST_S:
+        while not self._wake.is_set() and time.monotonic() - last < config.CAMERA_LOST_S:
             ok, frame = capture.read()
             if not ok:
                 self._stopping.wait(0.01)
@@ -157,7 +192,7 @@ class Camera:
                 last_overview = last
                 self._send_overview(frame)
             jpeg = encode(crop(frame, level, config.FRAME_SIZE))
-            self._loop.call_soon_threadsafe(self._receive, jpeg)
+            self._loop.call_soon_threadsafe(self._receive, jpeg, source)
 
     def _send_overview(self, frame) -> None:
         height, width = frame.shape[:2]
@@ -170,14 +205,19 @@ class Camera:
         self._new_overview.set()
         self._new_overview = asyncio.Event()
 
-    def _receive(self, jpeg: bytes) -> None:
+    def _receive(self, jpeg: bytes, source: str) -> None:
         self._newest = jpeg
         self._arrivals.append(time.monotonic())
         self._new_frame.set()
         self._new_frame = asyncio.Event()
-        self._lost_timer.cancel()
-        self._lost_timer = self._loop.call_later(config.CAMERA_LOST_S, self._lose)
-        if self.link != "OK":
+        if not self._switching:  # a frame the old source sent just before a switch
+            self._lost_timer.cancel()
+            self._lost_timer = self._loop.call_later(config.CAMERA_LOST_S, self._lose)
+        if source != self.source:
+            self.source = source
+            self.link = "OK"
+            self._on_event("Switched to test clip" if source == "clip" else "Back to live camera")
+        elif self.link != "OK":
             self.link = "OK"
             self._on_event("Camera connected")
 
@@ -185,4 +225,6 @@ class Camera:
         self.link = "LOST"
         self._newest = None
         self._overview = None
+        # Nothing is on screen, so `source` says what the thread is trying to open.
+        self.source = "camera" if self._clip is None else "clip"
         self._on_event("Camera lost")

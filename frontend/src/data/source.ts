@@ -10,8 +10,11 @@ export interface ConsoleState {
     adsb: string;
     input: string;
   };
-  /** `hfov`: horizontal field of view in degrees at 1x. Null until the backend sends it. */
-  cam: { fps: number; name: string | null; hfov: number | null };
+  /**
+   * `hfov`: horizontal field of view in degrees at 1x. Null until the backend sends it.
+   * `source`: "clip" while a test clip plays instead of the live camera (V2).
+   */
+  cam: { fps: number; name: string | null; hfov: number | null; source: "camera" | "clip" };
   /**
    * Levels are digital (1 = the whole frame). The operator sees lens-equivalent levels:
    * `lens` x level. `hfov` is the effective HFOV at `level`. See Step 6b.
@@ -66,7 +69,7 @@ export const NOTHING_CONNECTED: ConsoleState = {
     adsb: "OFF",
     input: "KEYBOARD",
   },
-  cam: { fps: 0, name: null, hfov: null },
+  cam: { fps: 0, name: null, hfov: null, source: "camera" },
   zoom: {
     level: 1,
     target: 1,
@@ -91,11 +94,13 @@ export const NOTHING_CONNECTED: ConsoleState = {
   recording: false,
 };
 
-/** Commands to the backend. Only the zoom ones exist until there is a turret. */
+/** Commands to the backend. Only zoom and source exist until there is a turret. */
 export type Command =
   | { type: "zoom"; level: number }
   | { type: "zoom_step"; dir: 1 | -1 }
-  | { type: "ads"; on: boolean };
+  | { type: "ads"; on: boolean }
+  | { type: "source"; mode: "camera" }
+  | { type: "source"; mode: "clip"; clip: string };
 
 /** What a source provides at one moment. */
 export interface Snapshot {
@@ -112,4 +117,6 @@ export interface ConsoleSource {
   subscribe(listener: () => void): () => void;
   /** Sends a command to the backend. Dropped while there is no link. */
   send(command: Command): void;
+  /** The test clips the backend can play, by name. Empty if there are none or no backend. */
+  listClips(): Promise<string[]>;
 }

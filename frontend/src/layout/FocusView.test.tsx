@@ -20,7 +20,12 @@ function open(url: string, source: ConsoleSource = new MockSource()) {
 
 function sourceOf(change: Partial<ConsoleState>): ConsoleSource {
   const snapshot = { state: { ...NOTHING_CONNECTED, ...change }, log: [] };
-  return { getSnapshot: () => snapshot, subscribe: () => () => {}, send: () => {} };
+  return {
+    getSnapshot: () => snapshot,
+    subscribe: () => () => {},
+    send: () => {},
+    listClips: async () => [],
+  };
 }
 
 beforeEach(() => window.history.pushState(null, "", "/"));
@@ -128,7 +133,12 @@ test("the source stays subscribed and the rail tab stays selected across switche
   const unsubscribe = vi.fn();
   const mock = new MockSource();
   const subscribe = vi.fn(() => unsubscribe);
-  open("/", { getSnapshot: () => mock.getSnapshot(), subscribe, send: () => {} });
+  open("/", {
+    getSnapshot: () => mock.getSnapshot(),
+    subscribe,
+    send: () => {},
+    listClips: async () => [],
+  });
 
   await user.click(screen.getByRole("button", { name: "THERMAL" }));
   for (let i = 0; i < 3; i++) {
@@ -168,7 +178,7 @@ test("reads its values from state, with the reticle when the camera is live", ()
     "/?view=focus",
     sourceOf({
       links: { ...links, cam: "OK" },
-      cam: { fps: 29.8, name: "", hfov: 69 },
+      cam: { fps: 29.8, name: "", hfov: 69, source: "camera" },
       turret: { ...turret, pan: 12.4, tilt: -4 },
       mode: "NIGHT",
     }),

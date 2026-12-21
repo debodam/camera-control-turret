@@ -77,7 +77,7 @@ State snapshots at 15 Hz over `/ws`:
 ```json
 {"type":"state","t":1734490867.1,
  "links":{"backend":"OK","cam":"OK","turret":"SIM","sdr":"OFF","adsb":"OFF","input":"KEYBOARD"},
- "cam":{"fps":29.8,"name":"iPhone","hfov":108.0},
+ "cam":{"fps":29.8,"name":"iPhone","hfov":108.0,"source":"camera"},
  "turret":{"pan":12.4,"tilt":-4.0,"target_pan":12.4,"target_tilt":-4.0,"slew":38.0,"limits":{"pan":[-20,20],"tilt":[-11,11]}},
  "latency_ms":null,"mode":"DAY","recording":false}
 ```
@@ -94,10 +94,14 @@ Commands from the frontend:
 {"type":"zoom","level":2.0}
 {"type":"zoom_step","dir":1}
 {"type":"ads","on":true}
+{"type":"source","mode":"clip","clip":"test1.mov"}
+{"type":"source","mode":"camera"}
 ```
 Field notes:
 - `zoom` (top-level object, replaces the earlier `cam.zoom` idea): `{"level":2.0,"target":4.0,"base":1.0,"max":4.0,"ads":false,"kind":"DIGITAL","presets":[1.0,2.0,4.0],"lens":0.5,"hfov":69.1}`. Levels are digital (1 is the whole frame). `level` is the current magnification, `target` where it is animating to, `base` the level to return to when ADS is released, `kind` is `DIGITAL` or `CAMERA`. `presets` are the camera's digital levels, `lens` is `CAMERA_LENS_BASE` (the console shows `lens` x level), and `hfov` is the effective HFOV at `level` (Step 6b).
 - `zoom` command sets the base level directly (a digital level, clamped to the presets' range), `zoom_step` moves one preset level up (1) or down (-1) and stops at the ends, `ads` holds or releases aim-down-sights. Messages that aren't valid commands are ignored.
+- `cam.source` (V2): `"camera"` for the live camera, `"clip"` while a test clip plays. The clip's file name is never sent. `source` switches the live camera and a test clip (Step 3, V2). `clip` must be exactly a name `/api/clips` lists. Anything else is refused.
+- `GET /api/clips` (V2): `{"clips":["test1.mov"]}`, the test clips the operator can pick.
 - `cam.hfov` (R1): the camera's horizontal field of view in degrees at digital level 1, from `CAMERA_HFOV_DEG` in `config.py`. The reticle's degree marks use it.
 - `turret.slew`: current angular speed in deg/s (magnitude of pan and tilt rate).
 - `latency_ms`: time from the backend receiving a movement command to the turret reporting that it moved. `null` until a turret can measure it (the sim reports 0, the Arduino will report a real number).
@@ -147,7 +151,7 @@ Decisions:
 - OPEN: unplugging the cable doesn't disconnect the iPhone. Continuity Camera switches to wireless and keeps streaming, which could use cellular data. The backend can't tell wired from wireless. Disconnect from the iPhone to stop it.
 - V1: video-file camera source. The backend plays a recorded clip (an iPhone video AirDropped to the Mac) as if it were the live camera, looping, at real-time speed. It goes through the same thread, encoder, zoom, `/video.mjpg` and cam link as a live camera, so nothing downstream knows the difference.
   - One video source interface: `open_source()` in `backend/app/video/capture.py` returns the camera or a `Clip` (`video/clip.py`). Both read like a `cv2.VideoCapture`. Nothing outside `video/` knows which is active.
-  - Selected by `CAMERA_SOURCE` (`"camera"`, the default, or `"file"`) and `VIDEO_FILE` in `config.py`. Both can be set from the environment: `CAMERA_SOURCE=file VIDEO_FILE=clips/test1.mov ./dev.sh`. A relative `VIDEO_FILE` is relative to `backend/`.
+  - Selected by `CAMERA_SOURCE` (`"camera"`, the default, or `"file"`) and `VIDEO_FILE` in `config.py`. Both can be set from the environment: `CAMERA_SOURCE=file VIDEO_FILE=clips/test1.mov ./dev.sh`. A relative `VIDEO_FILE` is relative to `backend/`. From V2 this is a developer shortcut only: the operator switches from the console.
   - Clips live in `backend/clips/`, which git ignores. Footage of people is never committed.
   - Pacing: frames come out at the clip's own frame rate in real time, never faster. Running late restarts the schedule from now, with no burst. `cam.fps` is the real delivered rate.
   - Looping: at the end it carries on from frame 0 on the same schedule, with no CAM events and no gap in `cam.fps`.
@@ -155,7 +159,17 @@ Decisions:
   - HFOV and lens base come from the camera's config (`CAMERA_HFOV_DEG`, `CAMERA_LENS_BASE`): clips are shot on the same 0.5x lens, so zoom and the reticle behave the same.
   - The clip must be landscape 16:9. Frames that aren't 1920 x 1080 are scaled to it. A portrait clip, another shape, or a file that can't be decoded shows CAM LOST and logs one backend line, with no path (for example `Video file: portrait (1080 x 1920); it must be landscape 16:9. Showing CAM LOST.`). A missing file shows CAM LOST and is retried every 2 s like the camera, so a clip copied in later starts by itself.
   - H.264 and HEVC both decode with the opencv-python build in use, with no other dependency.
-  - Playing clips from the console, and play, pause and scrub, are Step 8 (ReplaySource).
+  - Play, pause and scrub are Step 8 (ReplaySource).
+- V2: switch between the live camera and a test clip from the console, without restarting.
+  - Live camera is the default, always. Every backend start opens the camera. Clip mode only starts when the operator picks a clip. `CAMERA_SOURCE=file` stays as a developer shortcut only.
+  - `GET /api/clips` returns `{"clips":[...]}`: the file names (no folders) of the `.mov` and `.mp4` files directly inside `backend/clips/` (`CLIPS_DIR`), in name order. Suffixes match in any case, since the iPhone AirDrops `IMG_1234.MOV`. Hidden files (names starting with ".", such as macOS's `._` files) and folders are left out.
+  - Access: the same allowlist check as `/ws`. Browsers send no `Origin` when a page fetches from its own address, so a request with no `Origin` also passes when the browser's `Sec-Fetch-Site` header is `same-origin` and the `Host` it asked for is an allowed origin. No page can set `Sec-Fetch-Site`. Vite's `/api` proxy keeps the page's `Host` (`changeOrigin: false`) so the backend can check it.
+  - `/ws` commands: `{"type":"source","mode":"clip","clip":"<name>"}` and `{"type":"source","mode":"camera"}`.
+  - Security: a clip command is accepted only if the name is exactly one `/api/clips` returns at that moment. A name with `/`, `\`, `..` or a NUL, or one not in the list, is refused, changes nothing, and logs one line that never repeats the input: `Refused a test clip command: not one of the clips in backend/clips.` The console can never make the backend open a path of its choosing.
+  - Switching wakes the capture thread, which releases the current source and opens the new one through V1's `open_source()`, with no 2 s wait. Opening the new source doesn't count towards CAM LOST: the 2 s lost timeout starts once it has opened.
+  - `cam.source` is where the frames on screen come from. It changes with the new source's first frame, so the clip's last frame is never labelled live. With nothing on screen (CAM LOST) it says what the backend is trying to open. `cam.name` is "Clip" in clip mode. The clip's file name never appears in state, events or logs.
+  - Events, kind CAM: "Switched to test clip" and "Back to live camera", with the new source's first frame. An intentional switch never sends "Camera lost" or "Camera connected". A source that fails to open after a switch is a real loss: "Camera lost" after 2 s, and it keeps retrying the source the operator picked.
+  - Console: see DESIGN.md (control row, status chip, feed, focus view).
 - The helper script is `backend/tools/list_cameras.py`. It lists each camera in OpenCV's index order with its full device name, the size and frame rate it really delivers after requesting 1920 x 1080, and which one `CAMERA_MATCH` picks. It releases every camera it opens. `--snap` saves one frame per camera in `.debug/`.
 - One background thread captures. It starts with the app and stops cleanly on shutdown, releasing the camera. Each new frame is JPEG-encoded once and shared by all stream clients. A client is never sent the same frame twice.
 - `cam.fps` is the number of frames captured in the last second. The CAM chip rounds it to a whole number. Focus view keeps one decimal.

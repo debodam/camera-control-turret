@@ -14,6 +14,7 @@ function fakeSource() {
       return () => {};
     },
     send: () => {},
+    listClips: async () => [],
   };
   const set = (links: { backend?: string; cam: string }, fps = 0) =>
     act(() => {

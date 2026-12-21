@@ -31,6 +31,7 @@ interface ConsoleProps {
   expandRef: Ref<HTMLButtonElement>;
   onExpand: MouseEventHandler;
   send: (command: Command) => void;
+  listClips: () => Promise<string[]>;
 }
 
 export function Console({
@@ -42,6 +43,7 @@ export function Console({
   expandRef,
   onExpand,
   send,
+  listClips,
 }: ConsoleProps) {
   const zoom = useSyncExternalStore(onResize, getZoom);
   const narrow = zoom < 1;
@@ -63,7 +65,7 @@ export function Console({
             onExpand={onExpand}
             send={send}
           />
-          <ControlRow state={state} />
+          <ControlRow state={state} send={send} listClips={listClips} />
           <Panorama />
         </main>
         <aside className="side">

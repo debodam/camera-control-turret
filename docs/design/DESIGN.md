@@ -108,7 +108,7 @@ Viewport rules:
 | State | Text | Border | Example |
 |---|---|---|---|
 | OK | OK | `#2B5D3A` | `CAM  OK  30 FPS` |
-| WARN | `#F5C26B` | `#6B5320` | `ADS-B  STALE 12 s` |
+| WARN | `#F5C26B` | `#6B5320` | `ADS-B  STALE 12 s`, `CAM  CLIP  30 FPS` (a test clip is playing, V2) |
 | ERR | ERR | ERR | `CAM  LOST` |
 | OFF | TEXT_MUTED | BORDER_STRONG | `SDR  OFF` (not built yet) |
 | NEUTRAL | TEXT | BORDER_STRONG | `INPUT  KEYBOARD` (informational, no health meaning) |
@@ -119,6 +119,7 @@ Viewport rules:
 
 **Feed.** Video scaled to fill 972 x 547, 1 px BORDER around it. HUD on top, every text item on a HUD_SCRIM backing:
 - Top left: `CAM 01 / <camera name>`, and under it the mode badge (DAY on `#E6F6FD` with dark text, NIGHT on `#2A2410` with `#F5C26B` text).
+- Test clip (V2): while a clip plays, a `CLIP` badge sits under the mode badge, styled like the NIGHT badge (`#2A2410` background, `#F5C26B` text). Hiding the HUD (H) never hides it. Clip mode must never look like live footage. In live mode nothing here changes.
 - Top centre: heading tape for pan (ticks every 30 deg, current heading bright, ACCENT caret under it).
 - Centre: the camera reticle (see "Reticle" below), at every zoom level including 1x. It only shows while there is live video. With no video (NO SIGNAL, LINK LOST) it is hidden, in the console feed and in focus view.
 - Right edge, vertically centred: tilt ladder (+20, +10, current, -10, -20), current value bright with a caret. Zoomed in (digital level above 1), the zoom bar takes its place and the ladder hides. At the base level the ladder comes back.
@@ -154,12 +155,14 @@ Viewport rules:
   - The same in focus view and thermal view.
 - No video: draw the feed background and a centred `NO SIGNAL` in TEXT_MUTED. Never a black hole.
 
-**Control row.** Buttons 44 px tall. Primary (Start sweep): ACCENT fill, ACCENT_INK text. Secondary (Recentre, Record, Snapshot): SURFACE_RAISED fill, BORDER_STRONG border. Right side: one mono status line in TEXT_MUTED, e.g. `OPERATOR IN CONTROL / SWEEP IDLE / LIMITS PAN ±20 TILT ±11`.
+**Control row.** Buttons 44 px tall. Primary (Start sweep): ACCENT fill, ACCENT_INK text. Secondary (Recentre, Record, Snapshot, Test clip): SURFACE_RAISED fill, BORDER_STRONG border.
+- Test clip (V2), after Snapshot. Live mode: `Test clip` opens a small menu above the button listing the clips by file name. Clicking one switches to it. Esc or a click outside closes it. Arrow keys move through the clips (wrapping), Home and End jump, Enter picks. Keys in the menu never reach the console's shortcuts. With no clips, one disabled line: `No clips in backend/clips`. Clip mode: the button reads `Back to live` and switches straight back.
+- The menu: SURFACE_RAISED fill, 1 px BORDER_STRONG border, radius 4, 4 px padding, at least as wide as the button, 4 px above it. Lines in mono 12, 8 x 12 padding, TEXT, with the button's hover, focus and pressed states. The disabled line is TEXT_MUTED with `cursor: not-allowed`. Right side: one mono status line in TEXT_MUTED, e.g. `OPERATOR IN CONTROL / SWEEP IDLE / LIMITS PAN ±20 TILT ±11`.
 
 **Focus view.** A full-screen camera view for when the operator wants the picture, not the dashboard. It uses the layout of `console-foundation.png`.
 - Enter: an expand button in the feed's top-right corner (icon only, `aria-label="Focus view"`, 32 x 32, on HUD_SCRIM), or the F key.
 - Leave: a "Back to console" button (secondary style) or Esc.
-- The video fills the viewport at 16:9, letterboxed in BG. Top left: MISSION CONSOLE, then the CAM and TURRET chips. Top right, stacked right-aligned with 6 px gaps: local clock (Focus view clock role, 15 px), FPS, then the Back to console button. Centre: the camera reticle (hidden with no video). Bottom left: PAN and TILT. Bottom right: mode badge. Same scrim rule as the feed HUD.
+- The video fills the viewport at 16:9, letterboxed in BG. Top left: MISSION CONSOLE, then the CAM and TURRET chips. Top right, stacked right-aligned with 6 px gaps: local clock (Focus view clock role, 15 px), FPS, then the Back to console button. Centre: the camera reticle (hidden with no video). Bottom left: PAN and TILT. Bottom right: mode badge, with the `CLIP` badge to its left while a test clip plays (V2). The CAM chip shows `CAM  CLIP  <fps> FPS` in WARN as in the top bar. Hiding the HUD never hides the CLIP badge. Same scrim rule as the feed HUD.
 - The URL reflects it (`?view=focus`), so the browser back button and a refresh both land in the right view.
 - It is the same video stream and the same state, not a second connection. Keyboard and controller driving work identically in both views. The LINK LOST state shows here too.
 

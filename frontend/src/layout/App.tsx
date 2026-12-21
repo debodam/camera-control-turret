@@ -13,6 +13,7 @@ export function App({ source }: { source: ConsoleSource }) {
   const [showHud, setShowHud] = useState(true);
   const { focused, enter, leave } = useFocusView();
   const send = useCallback((command: Command) => source.send(command), [source]);
+  const listClips = useCallback(() => source.listClips(), [source]);
   useZoomKeys(send);
 
   useEffect(() => {
@@ -61,6 +62,7 @@ export function App({ source }: { source: ConsoleSource }) {
       expandRef={switchButton}
       onExpand={switchOnClick(enter)}
       send={send}
+      listClips={listClips}
     />
   );
 }

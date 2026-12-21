@@ -70,7 +70,7 @@ test("the feed HUD passes cam.hfov from state to the reticle", () => {
   const state = {
     ...NOTHING_CONNECTED,
     links: { ...NOTHING_CONNECTED.links, cam: "OK" },
-    cam: { fps: 30, name: "iPhone", hfov: 120 },
+    cam: { fps: 30, name: "iPhone", hfov: 120, source: "camera" as const },
   };
   vi.spyOn(SVGElement.prototype, "getBoundingClientRect").mockReturnValue({
     width: 972,
