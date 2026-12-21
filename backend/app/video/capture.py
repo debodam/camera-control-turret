@@ -15,6 +15,7 @@ from CoreFoundation import (
 )
 
 from app import config
+from app.video.zoom import DigitalZoom, crop
 
 
 def refresh_camera_list() -> None:
@@ -59,15 +60,23 @@ def open_camera() -> cv2.VideoCapture | None:
     return capture
 
 
+def encode(frame) -> bytes:
+    _, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, config.JPEG_QUALITY])
+    return jpeg.tobytes()
+
+
 class Camera:
     """The thread only captures and encodes. Everything else happens on the event loop."""
 
-    def __init__(self, on_event: Callable[[str], None]) -> None:
+    def __init__(self, on_event: Callable[[str], None], zoom: DigitalZoom) -> None:
         self._on_event = on_event
+        self._zoom = zoom
 
     def start(self) -> None:
         self.link = "LOST"
         self._newest: bytes | None = None
+        self._overview: bytes | None = None
+        self._new_overview = asyncio.Event()
         self._arrivals: deque[float] = deque()
         self._new_frame = asyncio.Event()
         self._stopping = threading.Event()
@@ -98,6 +107,16 @@ class Camera:
                 sent = self._newest
                 yield sent
 
+    async def overview_frames(self) -> AsyncIterator[bytes]:
+        """Yields each new whole-frame overview JPEG. New ones only come while zoomed in."""
+        sent = None
+        while True:
+            if self._overview is None or self._overview is sent:
+                await self._new_overview.wait()
+            else:
+                sent = self._overview
+                yield sent
+
     def _capture(self) -> None:
         while not self._stopping.is_set():
             asyncio.run_coroutine_threadsafe(self._refresh(), self._loop).result()
@@ -113,15 +132,30 @@ class Camera:
         refresh_camera_list()
 
     def _read_until_lost(self, capture: cv2.VideoCapture) -> None:
-        last = time.monotonic()
+        last = last_overview = time.monotonic()
         while not self._stopping.is_set() and time.monotonic() - last < config.CAMERA_LOST_S:
             ok, frame = capture.read()
             if not ok:
                 self._stopping.wait(0.01)
                 continue
             last = time.monotonic()
-            _, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, config.JPEG_QUALITY])
-            self._loop.call_soon_threadsafe(self._receive, jpeg.tobytes())
+            level = self._zoom.level
+            if level > 1 and last - last_overview >= 1 / config.OVERVIEW_FPS:
+                last_overview = last
+                self._send_overview(frame)
+            jpeg = encode(crop(frame, level, config.FRAME_SIZE))
+            self._loop.call_soon_threadsafe(self._receive, jpeg)
+
+    def _send_overview(self, frame) -> None:
+        height, width = frame.shape[:2]
+        size = (config.OVERVIEW_WIDTH, round(config.OVERVIEW_WIDTH * height / width))
+        jpeg = encode(cv2.resize(frame, size, interpolation=cv2.INTER_AREA))
+        self._loop.call_soon_threadsafe(self._receive_overview, jpeg)
+
+    def _receive_overview(self, jpeg: bytes) -> None:
+        self._overview = jpeg
+        self._new_overview.set()
+        self._new_overview = asyncio.Event()
 
     def _receive(self, jpeg: bytes) -> None:
         self._newest = jpeg
@@ -137,4 +171,5 @@ class Camera:
     def _lose(self) -> None:
         self.link = "LOST"
         self._newest = None
+        self._overview = None
         self._on_event("Camera lost")

@@ -10,6 +10,7 @@ export default defineConfig({
     proxy: {
       "/api": `http://${backend}`,
       "/video.mjpg": `http://${backend}`,
+      "/overview.mjpg": `http://${backend}`,
       "/ws": { target: `ws://${backend}`, ws: true },
     },
   },

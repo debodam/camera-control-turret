@@ -15,6 +15,7 @@ from app.main import app, camera, video
 from app.state import ConsoleState
 from app.video import capture
 from app.video.capture import Camera
+from app.video.zoom import DigitalZoom
 
 ORIGIN = "http://localhost:5173"
 
@@ -30,7 +31,7 @@ def run(scenario) -> list[str]:
     sent: list[str] = []
 
     async def main() -> None:
-        camera = Camera(on_event=sent.append)
+        camera = Camera(on_event=sent.append, zoom=DigitalZoom((1.0,), 0.15))
         camera.start()
         try:
             await scenario(camera)

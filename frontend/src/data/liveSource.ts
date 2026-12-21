@@ -4,6 +4,7 @@ import {
   NOTHING_CONNECTED,
   type ConsoleEvent,
   type ConsoleSource,
+  type Command,
   type ConsoleState,
   type Snapshot,
 } from "./source";
@@ -38,6 +39,7 @@ export class LiveSource implements ConsoleSource {
   private retryMs = FIRST_RETRY_MS;
   private linked = false;
   private silenceTimer?: ReturnType<typeof setTimeout>;
+  private socket?: WebSocket;
 
   constructor() {
     this.log("SESSION", "Session started");
@@ -53,9 +55,14 @@ export class LiveSource implements ConsoleSource {
     return () => this.listeners.delete(listener);
   }
 
+  send(command: Command): void {
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(command));
+  }
+
   private connect(): void {
     const { protocol, host } = window.location;
     const socket = new WebSocket(`${protocol === "https:" ? "wss" : "ws"}://${host}/ws`);
+    this.socket = socket;
 
     socket.onopen = () => {
       this.retryMs = FIRST_RETRY_MS;

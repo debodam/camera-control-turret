@@ -8,9 +8,21 @@ function formatAngle(degrees: number): string {
   return `${sign}${size.padStart(5, "0")}°`;
 }
 
-/** The PAN, TILT and ZOOM readouts that both views show. `children` go before ZOOM. */
-export function Readouts({ state, children }: { state: ConsoleState; children?: ReactNode }) {
+/**
+ * The PAN, TILT and ZOOM readouts that both views show. `children` go before ZOOM.
+ * ZOOM is lens-equivalent, at the digital level `zoomLevel` (the animated one, if given).
+ */
+export function Readouts({
+  state,
+  zoomLevel,
+  children,
+}: {
+  state: ConsoleState;
+  zoomLevel?: number;
+  children?: ReactNode;
+}) {
   const { turret, zoom } = state;
+  const level = zoom.lens * (zoomLevel ?? zoom.level);
   return (
     <>
       <span className="hud-item mono">
@@ -20,7 +32,7 @@ export function Readouts({ state, children }: { state: ConsoleState; children?: 
         TILT <b>{formatAngle(turret.tilt)}</b>
       </span>
       {children}
-      <span className="hud-item mono">{`ZOOM ${zoom.level.toFixed(1)}x ${zoom.kind}`}</span>
+      <span className="hud-item mono">{`ZOOM ${level.toFixed(1)}x ${zoom.kind}`}</span>
     </>
   );
 }

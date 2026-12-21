@@ -8,8 +8,10 @@ const BOX = 6; // half of the 12 px box
 const CORNER = 3;
 const TICK = 6; // half of the 12 px tick
 const LABEL_GAP = 6;
+const FONT = 11; // --size-mono
+const CHAR_W = FONT * 0.6; // JetBrains Mono's advance is 0.6 em
 
-/** The camera reticle. Shown at every zoom level. `zoom` stays 1 until Step 6b. */
+/** The camera reticle. Shown at every zoom level. `zoom` is the digital level shown. */
 export function Reticle({ hfov, zoom = 1 }: { hfov: number | null; zoom?: number }) {
   const svg = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -31,8 +33,12 @@ export function Reticle({ hfov, zoom = 1 }: { hfov: number | null; zoom?: number
   const x = width / 2;
   const y = height / 2;
   const marks = hfov && width ? (stadia(width, hfov, zoom)?.marks ?? []) : [];
-  const across = marks.filter(({ px }) => px <= x);
-  const down = marks.filter(({ px }) => px <= y);
+  // A mark is dropped if its label wouldn't fit inside the feed.
+  const labelW = (deg: number) => `${deg}°`.length * CHAR_W;
+  const across = marks.filter(({ deg, px }) => px + labelW(deg) / 2 <= x);
+  const down = marks.filter(
+    ({ deg, px }) => px + FONT / 2 <= y && TICK + LABEL_GAP + labelW(deg) <= x,
+  );
 
   const lines = [
     // Arms

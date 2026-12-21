@@ -31,6 +31,16 @@ CAMERA_DISPLAY_NAME = "iPhone"
 # ultra-wide lens (set in the macOS Video menu), about 13 mm full-frame equivalent:
 # 2 x atan(36 / 26) = 108.3 degrees.
 CAMERA_HFOV_DEG = 108.0
+# The lens's own level, so the console shows lens-equivalent levels (lens x digital level):
+# 0.5 for the iPhone's ultra-wide. CAMERA_HFOV_DEG belongs to this lens.
+CAMERA_LENS_BASE = 0.5
+# Digital zoom levels (1 = the whole frame), shown as 0.5x, 1x, 2x on the ultra-wide.
+# 4x shows about 480 x 270 real pixels of the 1080p frame, so it looks soft.
+CAMERA_ZOOM_PRESETS = (1.0, 2.0, 4.0)
+ZOOM_TRANSITION_S = 0.15
+# The overview inset's whole-frame stream, only encoded while zoomed in.
+OVERVIEW_WIDTH = 320
+OVERVIEW_FPS = 10
 FRAME_SIZE = (1920, 1080)
 JPEG_QUALITY = 80
 

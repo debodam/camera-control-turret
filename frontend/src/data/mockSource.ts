@@ -12,4 +12,7 @@ export class MockSource implements ConsoleSource {
   subscribe(): () => void {
     return () => {};
   }
+
+  /** There is no backend to send it to. */
+  send(): void {}
 }

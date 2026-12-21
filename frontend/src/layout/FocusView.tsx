@@ -1,4 +1,4 @@
-import type { MouseEventHandler, Ref } from "react";
+import { useRef, type MouseEventHandler, type Ref } from "react";
 import { Button } from "../components/Button";
 import { CamChip } from "../components/CamChip";
 import { Chip } from "../components/Chip";
@@ -6,25 +6,33 @@ import { ModeBadge, Readouts } from "../components/Readouts";
 import { Reticle } from "../components/Reticle";
 import { useClock } from "../components/useClock";
 import { Video } from "../components/Video";
-import { LINK_LOST, type ConsoleState } from "../data/source";
+import { LINK_LOST, type Command, type ConsoleState } from "../data/source";
+import { useFeedZoomMouse } from "../zoom/input";
+import { Overview, useZoomView, ZoomBar, ZoomHint, ZoomRow } from "../zoom/ZoomHud";
 
 interface FocusViewProps {
   state: ConsoleState;
   showHud: boolean;
   backRef: Ref<HTMLButtonElement>;
   onBack: MouseEventHandler;
+  send: (command: Command) => void;
 }
 
 /** Hiding the HUD keeps the way back, and the warning that the link is lost. */
-export function FocusView({ state, showHud, backRef, onBack }: FocusViewProps) {
+export function FocusView({ state, showHud, backRef, onBack, send }: FocusViewProps) {
   const { local } = useClock();
+  const { zoom } = state;
+  const { shown, extras, extrasClass } = useZoomView(zoom);
+  const live = state.links.cam === "OK";
+  const video = useRef<HTMLDivElement>(null);
+  useFeedZoomMouse(video, send);
   return (
     <main className="focus-view">
-      <div className="focus-video">
-        {state.links.cam === "OK" ? (
+      <div ref={video} className="focus-video">
+        {live ? (
           <>
             <Video />
-            {showHud && <Reticle hfov={state.cam.hfov} />}
+            {showHud && <Reticle hfov={state.cam.hfov} zoom={shown} />}
           </>
         ) : (
           <p className="no-signal mono muted">NO SIGNAL</p>
@@ -57,11 +65,27 @@ export function FocusView({ state, showHud, backRef, onBack }: FocusViewProps) {
 
         {showHud && (
           <>
-            <div className="hud hud-bottom-left">
-              <Readouts state={state} />
+            {extras && <ZoomBar zoom={zoom} shown={shown} className={extrasClass} />}
+            <div className="hud hud-bottom-left hud-stack">
+              <ZoomRow zoom={zoom} hfov={state.cam.hfov} shown={shown} />
+              <div className="hud-row">
+                <Readouts state={state} zoomLevel={shown} />
+              </div>
             </div>
-            <div className="hud hud-bottom-right">
-              <ModeBadge mode={state.mode} />
+            <div className="hud hud-bottom-right hud-stack hud-stack-end">
+              {extras && (
+                <div className={extrasClass}>
+                  <Overview lens={zoom.lens} shown={shown} live={live} />
+                </div>
+              )}
+              <div className="hud-row">
+                {extras && (
+                  <div className={extrasClass}>
+                    <ZoomHint />
+                  </div>
+                )}
+                <ModeBadge mode={state.mode} />
+              </div>
             </div>
           </>
         )}

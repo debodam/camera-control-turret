@@ -1,15 +1,9 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
-import type { ConsoleSource } from "../data/source";
+import type { Command, ConsoleSource } from "../data/source";
+import { isTyping, useZoomKeys } from "../zoom/input";
 import { Console } from "./Console";
 import { FocusView } from "./FocusView";
 import { useFocusView } from "./useFocusView";
-
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || target.matches("input, textarea, select"))
-  );
-}
 
 /** Holds what both views share, so switching between them never reconnects the source. */
 export function App({ source }: { source: ConsoleSource }) {
@@ -18,6 +12,8 @@ export function App({ source }: { source: ConsoleSource }) {
   const [activeTab, setActiveTab] = useState("LIVE");
   const [showHud, setShowHud] = useState(true);
   const { focused, enter, leave } = useFocusView();
+  const send = useCallback((command: Command) => source.send(command), [source]);
+  useZoomKeys(send);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -53,6 +49,7 @@ export function App({ source }: { source: ConsoleSource }) {
       showHud={showHud}
       backRef={switchButton}
       onBack={switchOnClick(leave)}
+      send={send}
     />
   ) : (
     <Console
@@ -63,6 +60,7 @@ export function App({ source }: { source: ConsoleSource }) {
       onSelectTab={setActiveTab}
       expandRef={switchButton}
       onExpand={switchOnClick(enter)}
+      send={send}
     />
   );
 }

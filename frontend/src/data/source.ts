@@ -12,6 +12,10 @@ export interface ConsoleState {
   };
   /** `hfov`: horizontal field of view in degrees at 1x. Null until the backend sends it. */
   cam: { fps: number; name: string | null; hfov: number | null };
+  /**
+   * Levels are digital (1 = the whole frame). The operator sees lens-equivalent levels:
+   * `lens` x level. `hfov` is the effective HFOV at `level`. See Step 6b.
+   */
   zoom: {
     level: number;
     target: number;
@@ -19,6 +23,9 @@ export interface ConsoleState {
     max: number;
     ads: boolean;
     kind: "DIGITAL" | "CAMERA";
+    presets: number[];
+    lens: number;
+    hfov: number | null;
   };
   turret: {
     pan: number;
@@ -60,7 +67,17 @@ export const NOTHING_CONNECTED: ConsoleState = {
     input: "KEYBOARD",
   },
   cam: { fps: 0, name: null, hfov: null },
-  zoom: { level: 1, target: 1, base: 1, max: 4, ads: false, kind: "DIGITAL" },
+  zoom: {
+    level: 1,
+    target: 1,
+    base: 1,
+    max: 4,
+    ads: false,
+    kind: "DIGITAL",
+    presets: [1],
+    lens: 1,
+    hfov: null,
+  },
   turret: {
     pan: 0,
     tilt: 0,
@@ -73,6 +90,12 @@ export const NOTHING_CONNECTED: ConsoleState = {
   mode: "DAY",
   recording: false,
 };
+
+/** Commands to the backend. Only the zoom ones exist until there is a turret. */
+export type Command =
+  | { type: "zoom"; level: number }
+  | { type: "zoom_step"; dir: 1 | -1 }
+  | { type: "ads"; on: boolean };
 
 /** What a source provides at one moment. */
 export interface Snapshot {
@@ -87,4 +110,6 @@ export interface ConsoleSource {
   getSnapshot(): Snapshot;
   /** Calls the listener after each change. Returns a function that stops it. */
   subscribe(listener: () => void): () => void;
+  /** Sends a command to the backend. Dropped while there is no link. */
+  send(command: Command): void;
 }
