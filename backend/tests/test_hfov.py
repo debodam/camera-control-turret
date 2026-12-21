@@ -13,8 +13,8 @@ def test_two_metres_wide_at_one_metre_is_90_degrees():
     assert hfov_deg(2, 1) == pytest.approx(90.0)
 
 
-def test_the_estimate_in_config_matches_a_26_mm_lens():
-    assert hfov_deg(36, 26) == pytest.approx(69.4, abs=0.05)
+def test_the_estimate_in_config_matches_a_13_mm_lens():
+    assert hfov_deg(36, 13) == pytest.approx(108.3, abs=0.05)
 
 
 def test_prints_the_result():

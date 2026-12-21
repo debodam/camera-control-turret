@@ -45,7 +45,7 @@ def test_config_values():
     values = runpy.run_path(config.__file__)
     assert values["CAMERA_MATCH"] == "iPhone"
     assert values["CAMERA_DISPLAY_NAME"] == "iPhone"
-    assert values["CAMERA_HFOV_DEG"] == 69
+    assert values["CAMERA_HFOV_DEG"] == 108
     assert values["FRAME_SIZE"] == (1920, 1080)
     assert values["JPEG_QUALITY"] == 80
     assert values["CAMERA_RETRY_S"] == 2

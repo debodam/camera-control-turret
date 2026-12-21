@@ -27,9 +27,10 @@ CAMERA_MATCH = "iPhone"
 # This is the only camera name the console sees (cam.name).
 CAMERA_DISPLAY_NAME = "iPhone"
 # Horizontal field of view in degrees, sent as cam.hfov for the reticle's degree marks.
-# ESTIMATE, measure after Jan 11 (tools/measure_hfov.md). The iPhone main lens is about
-# 26 mm full-frame equivalent: 2 x atan(36 / 52) = 69 degrees.
-CAMERA_HFOV_DEG = 69.0
+# ESTIMATE, measure after Jan 11 (tools/measure_hfov.md). This is the iPhone's 0.5x
+# ultra-wide lens (set in the macOS Video menu), about 13 mm full-frame equivalent:
+# 2 x atan(36 / 26) = 108.3 degrees.
+CAMERA_HFOV_DEG = 108.0
 FRAME_SIZE = (1920, 1080)
 JPEG_QUALITY = 80
 

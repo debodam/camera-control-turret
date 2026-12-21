@@ -77,7 +77,7 @@ State snapshots at 15 Hz over `/ws`:
 ```json
 {"type":"state","t":1734490867.1,
  "links":{"backend":"OK","cam":"OK","turret":"SIM","sdr":"OFF","adsb":"OFF","input":"KEYBOARD"},
- "cam":{"fps":29.8,"name":"iPhone","hfov":69.0},
+ "cam":{"fps":29.8,"name":"iPhone","hfov":108.0},
  "turret":{"pan":12.4,"tilt":-4.0,"target_pan":12.4,"target_tilt":-4.0,"slew":38.0,"limits":{"pan":[-20,20],"tilt":[-11,11]}},
  "latency_ms":null,"mode":"DAY","recording":false}
 ```
@@ -165,7 +165,7 @@ DONE WHEN: HUD matches the design and moves with state, with no drop in feed FPS
 
 R1 (built after Step 4): the camera reticle replaces the old crosshair in the console feed and focus view.
 - `CAMERA_HFOV_DEG` in `config.py`, sent as `cam.hfov`. The reticle takes degrees per pixel from it and the drawn feed width, and takes a zoom level (fixed at 1 until Step 6b).
-- The iPhone value is 69 deg, an ESTIMATE, measure after Jan 11: its main lens is about 26 mm full-frame equivalent, 2 x atan(36 / 52) = 69 deg. `backend/tools/measure_hfov.md` and `backend/tools/hfov.py` measure it.
+- The iPhone value is 108 deg, an ESTIMATE, measure after Jan 11. It is for the 0.5x ultra-wide lens, set in the macOS Video menu: about 13 mm full-frame equivalent, 2 x atan(36 / 26) = 108.3 deg. The main 1x lens would be about 69 deg. `backend/tools/measure_hfov.md` and `backend/tools/hfov.py` measure it.
 - The thermal view gets the reticle when the thermal tab is built (Step 10).
 
 ## Step 5: Turret interface + movement (backend, stretch tonight)
