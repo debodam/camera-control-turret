@@ -8,7 +8,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      "/api": `http://${backend}`,
+      // Keeps the page's Host, so the backend can check where a same-origin fetch came from.
+      "/api": { target: `http://${backend}`, changeOrigin: false },
       "/video.mjpg": `http://${backend}`,
       "/overview.mjpg": `http://${backend}`,
       "/ws": { target: `ws://${backend}`, ws: true },

@@ -1,7 +1,7 @@
 """A recorded clip played as if it were the live camera: looping, at real-time speed.
 
 It reads like a cv2.VideoCapture (read and release), so the camera thread can't tell the
-difference. Problems are logged once each, and never with the file's path.
+difference. Problems are logged once each, and never with the file's path or name.
 """
 
 import logging
@@ -15,15 +15,41 @@ import numpy as np
 from app import config
 
 log = logging.getLogger(__name__)
-_last_problem: str | None = None
+_last_problem: tuple[Path, str] | None = None
 
 
-def _problem(text: str) -> None:
-    """Logs a problem once, not on every 2 s retry."""
+def _problem(path: Path, text: str) -> None:
+    """Logs a problem once per clip, not on every 2 s retry. The path is never logged."""
     global _last_problem
-    if text != _last_problem:
+    if (path, text) != _last_problem:
         log.warning("Video file: %s. Showing CAM LOST.", text)
-        _last_problem = text
+        _last_problem = (path, text)
+
+
+def list_clips() -> list[str]:
+    """The names of the clips the operator can pick: .mov and .mp4 files directly inside
+    CLIPS_DIR, in name order. Names only, never folders."""
+    try:
+        entries = list(config.CLIPS_DIR.iterdir())
+    except OSError:
+        return []
+    return sorted(
+        entry.name
+        for entry in entries
+        if entry.suffix.lower() in config.CLIP_SUFFIXES
+        and not entry.name.startswith(".")  # macOS's hidden ._ files aren't clips
+        and entry.is_file()
+    )
+
+
+def resolve_clip(name: str) -> Path | None:
+    """The clip called `name`, only if it's one list_clips gives right now. Anything else is
+    refused with one log line that never repeats the input, so the console can never make the
+    backend open a path of its choosing."""
+    if any(bad in name for bad in ("/", "\\", "..", "\0")) or name not in list_clips():
+        log.warning("Refused a test clip command: not one of the clips in backend/clips.")
+        return None
+    return config.CLIPS_DIR / name
 
 
 def _is_16_by_9(frame: np.ndarray) -> bool:
@@ -66,12 +92,11 @@ class Clip:
         self._capture.release()
 
 
-def open_clip() -> Clip | None:
-    """The clip at VIDEO_FILE, or None (CAM LOST) if it's missing or can't be used."""
+def open_clip(path: Path) -> Clip | None:
+    """The clip at `path`, or None (CAM LOST) if it's missing or can't be used."""
     global _last_problem
-    path = Path(config.VIDEO_FILE)
     if not path.is_file():
-        _problem("not found")
+        _problem(path, "not found")
         return None
     capture = cv2.VideoCapture(str(path))
     ok, first = capture.read() if capture.isOpened() else (False, None)
@@ -88,5 +113,5 @@ def open_clip() -> Clip | None:
         _last_problem = None
         return Clip(capture, first, fps)
     capture.release()
-    _problem(reason)
+    _problem(path, reason)
     return None

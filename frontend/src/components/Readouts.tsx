@@ -37,6 +37,11 @@ export function Readouts({
   );
 }
 
+/** Marks a test clip on the video (V2), styled like the NIGHT badge. Nothing in live mode. */
+export function ClipBadge({ state }: { state: ConsoleState }) {
+  return state.cam.source === "clip" ? <span className="hud-item mono mode-clip">CLIP</span> : null;
+}
+
 export function ModeBadge({ mode }: { mode: ConsoleState["mode"] }) {
   return (
     <span className={`hud-item mono ${mode === "DAY" ? "mode-day" : "mode-night"}`}>{mode}</span>

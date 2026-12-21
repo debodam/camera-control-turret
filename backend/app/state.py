@@ -29,6 +29,8 @@ class Cam(BaseModel):
     fps: float = 0.0
     name: str | None = None
     hfov: float | None = None
+    # A test clip is playing instead of the camera (V2). Its file name is never sent.
+    source: Literal["camera", "clip"] = "camera"
 
 
 class Zoom(BaseModel):
@@ -114,6 +116,14 @@ class AdsCommand(BaseModel):
     on: bool
 
 
+class SourceCommand(BaseModel):
+    """Live camera, or a test clip by a name from /api/clips (V2)."""
+
+    type: Literal["source"]
+    mode: Literal["camera", "clip"]
+    clip: str | None = None
+
+
 Command = Annotated[
     RateCommand
     | GotoCommand
@@ -121,7 +131,8 @@ Command = Annotated[
     | RecordCommand
     | ZoomCommand
     | ZoomStepCommand
-    | AdsCommand,
+    | AdsCommand
+    | SourceCommand,
     Field(discriminator="type"),
 ]
 

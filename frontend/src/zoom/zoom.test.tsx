@@ -21,14 +21,19 @@ function open(url: string, zoom: Partial<ConsoleState["zoom"]> = {}) {
   const state: ConsoleState = {
     ...NOTHING_CONNECTED,
     links: { ...NOTHING_CONNECTED.links, backend: "OK", cam: "OK" },
-    cam: { fps: 30, name: "iPhone", hfov: 108 },
+    cam: { fps: 30, name: "iPhone", hfov: 108, source: "camera" },
     zoom: { ...IPHONE_ZOOM, ...zoom },
   };
   const sent: Command[] = [];
   const snapshot = { state, log: [] };
   render(
     <App
-      source={{ getSnapshot: () => snapshot, subscribe: () => () => {}, send: (c) => sent.push(c) }}
+      source={{
+        getSnapshot: () => snapshot,
+        subscribe: () => () => {},
+        send: (c) => sent.push(c),
+        listClips: async () => [],
+      }}
     />,
   );
   return sent;

@@ -29,11 +29,13 @@ from app.state import (
     Event,
     EventChannel,
     Links,
+    SourceCommand,
     Zoom,
     ZoomCommand,
     ZoomStepCommand,
 )
-from app.video.capture import Camera, source_name
+from app.video.capture import Camera
+from app.video.clip import list_clips, resolve_clip
 from app.video.zoom import DigitalZoom, effective_hfov
 
 events = EventChannel()
@@ -52,9 +54,19 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Mission Console", lifespan=lifespan)
 
 
+def page_origin(connection: HTTPConnection) -> str | None:
+    """Where the request comes from. Browsers send no Origin when a page fetches from its own
+    address (the console asking Vite for /api/clips), but they always send Sec-Fetch-Site,
+    which no page can fake. "same-origin" means the page is at the address it asked for."""
+    origin = connection.headers.get("origin")
+    if origin is None and connection.headers.get("sec-fetch-site") == "same-origin":
+        return f"http://{connection.headers.get('host')}"
+    return origin
+
+
 def require_allowed_origin(connection: HTTPConnection) -> None:
     """Refuse pages that aren't the console, and anything that doesn't say where it's from."""
-    if connection.headers.get("origin") in config.ALLOWED_ORIGINS:
+    if page_origin(connection) in config.ALLOWED_ORIGINS:
         return
     if connection.scope["type"] == "websocket":
         raise WebSocketException(status.WS_1008_POLICY_VIOLATION)
@@ -64,6 +76,12 @@ def require_allowed_origin(connection: HTTPConnection) -> None:
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/clips", dependencies=[Depends(require_allowed_origin)])
+def clips() -> dict[str, list[str]]:
+    """The test clips the operator can pick (V2): file names only."""
+    return {"clips": list_clips()}
 
 
 def zoom_state() -> Zoom:
@@ -84,7 +102,9 @@ def zoom_state() -> Zoom:
 def console_state() -> ConsoleState:
     return ConsoleState(
         links=Links(cam=camera.link),
-        cam=Cam(fps=camera.fps, name=source_name(), hfov=config.CAMERA_HFOV_DEG),
+        cam=Cam(
+            fps=camera.fps, name=camera.name, hfov=config.CAMERA_HFOV_DEG, source=camera.source
+        ),
         zoom=zoom_state(),
     )
 
@@ -102,7 +122,7 @@ async def send_events(websocket: WebSocket, queue: asyncio.Queue[Event]) -> None
 
 
 def handle(command: Command) -> None:
-    """Only zoom commands do anything until there is a turret."""
+    """Only zoom and source commands do anything until there is a turret."""
     match command:
         case ZoomCommand(level=level):
             zoom.set_base(level)
@@ -110,6 +130,12 @@ def handle(command: Command) -> None:
             zoom.step(direction)
         case AdsCommand(on=on):
             zoom.set_ads(on)
+        case SourceCommand(mode="camera"):
+            camera.switch(None)
+        case SourceCommand(mode="clip", clip=name):
+            clip = resolve_clip(name or "")
+            if clip is not None:
+                camera.switch(clip)
 
 
 async def handle_commands(websocket: WebSocket) -> None:

@@ -59,6 +59,16 @@ export class LiveSource implements ConsoleSource {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(command));
   }
 
+  async listClips(): Promise<string[]> {
+    try {
+      const response = await fetch("/api/clips");
+      if (!response.ok) return [];
+      return ((await response.json()) as { clips: string[] }).clips;
+    } catch {
+      return [];
+    }
+  }
+
   private connect(): void {
     const { protocol, host } = window.location;
     const socket = new WebSocket(`${protocol === "https:" ? "wss" : "ws"}://${host}/ws`);

@@ -1,5 +1,6 @@
 import { useRef, type MouseEventHandler, type Ref } from "react";
 import { FeedHud } from "../components/FeedHud";
+import { ClipBadge } from "../components/Readouts";
 import { Video } from "../components/Video";
 import type { Command, ConsoleState } from "../data/source";
 import { useFeedZoomMouse } from "../zoom/input";
@@ -19,6 +20,14 @@ export function Feed({ state, showHud, expandRef, onExpand, send }: FeedProps) {
     <section ref={feed} className="feed" aria-label="Live feed">
       {state.links.cam === "OK" ? <Video /> : <p className="mono muted">NO SIGNAL</p>}
       {showHud && <FeedHud state={state} />}
+      {!showHud && state.cam.source === "clip" && (
+        // Hiding the HUD never hides that this is a test clip.
+        <div className="feed-hud">
+          <div className="hud hud-top-left">
+            <ClipBadge state={state} />
+          </div>
+        </div>
+      )}
       <button
         ref={expandRef}
         type="button"

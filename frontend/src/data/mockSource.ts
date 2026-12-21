@@ -15,4 +15,9 @@ export class MockSource implements ConsoleSource {
 
   /** There is no backend to send it to. */
   send(): void {}
+
+  /** No backend, so no clips. */
+  listClips(): Promise<string[]> {
+    return Promise.resolve([]);
+  }
 }

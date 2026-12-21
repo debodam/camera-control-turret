@@ -1,7 +1,7 @@
 import type { ConsoleState } from "../data/source";
 import { Overview, useZoomView, ZoomBar, ZoomHint, ZoomRow } from "../zoom/ZoomHud";
 import { HeadingTape } from "./HeadingTape";
-import { ModeBadge, Readouts } from "./Readouts";
+import { ClipBadge, ModeBadge, Readouts } from "./Readouts";
 import { Reticle } from "./Reticle";
 import { TiltLadder } from "./TiltLadder";
 
@@ -21,6 +21,7 @@ export function FeedHud({ state }: { state: ConsoleState }) {
           {cam.name ? `CAM 01 / ${cam.name}` : "CAM 01"}
         </span>
         <ModeBadge mode={state.mode} />
+        <ClipBadge state={state} />
       </div>
       <HeadingTape pan={turret.pan} />
       {extras ? <ZoomBar zoom={zoom} shown={shown} className={extrasClass} /> : <TiltLadder tilt={turret.tilt} />}

@@ -9,7 +9,14 @@ function open(url: string, change: Partial<ConsoleState> = {}) {
   window.history.replaceState(null, "", url);
   const snapshot = { state: { ...NOTHING_CONNECTED, ...change }, log: [] };
   render(
-    <App source={{ getSnapshot: () => snapshot, subscribe: () => () => {}, send: () => {} }} />,
+    <App
+      source={{
+        getSnapshot: () => snapshot,
+        subscribe: () => () => {},
+        send: () => {},
+        listClips: async () => [],
+      }}
+    />,
   );
 }
 afterEach(cleanup);
@@ -21,7 +28,7 @@ const brightHeading = () => document.querySelector(".heading-ticks .current");
 test("the feed HUD reads its values from state", () => {
   open("/", {
     links: { ...links, cam: "OK" },
-    cam: { fps: 30, name: "Osmo Pocket 3", hfov: 69 },
+    cam: { fps: 30, name: "Osmo Pocket 3", hfov: 69, source: "camera" },
     zoom: { ...NOTHING_CONNECTED.zoom, lens: 2, kind: "CAMERA" },
     turret: { ...turret, pan: 12.4, tilt: -4, slew: 38.2 },
     latency_ms: 41.3,

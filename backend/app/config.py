@@ -28,11 +28,16 @@ CAMERA_MATCH = "iPhone"
 # This is the only camera name the console sees (cam.name).
 CAMERA_DISPLAY_NAME = "iPhone"
 
-# "camera" for the live camera, "file" to play VIDEO_FILE in its place (V1): looping, at
-# real-time speed. Both can be set from the environment:
+# Test clips (V1, V2): recorded footage played in place of the camera, looping, at real-time
+# speed. The operator picks one from the console (V2): only names /api/clips lists, which are
+# the .mov and .mp4 files directly inside CLIPS_DIR. Git ignores the folder: footage of people
+# is never committed. A clip's path and file name are never logged or sent.
+CLIPS_DIR = Path(__file__).parent.parent / "clips"
+CLIP_SUFFIXES = (".mov", ".mp4")
+
+# Every start opens the live camera. Developer shortcut only: start on a clip instead with
 #   CAMERA_SOURCE=file VIDEO_FILE=clips/test1.mov ./dev.sh
-# A relative VIDEO_FILE is relative to backend/. Clips live in backend/clips/, which git
-# ignores: footage of people is never committed. The path is never logged or sent.
+# A relative VIDEO_FILE is relative to backend/.
 CAMERA_SOURCE = os.environ.get("CAMERA_SOURCE", "camera")
 VIDEO_FILE = Path(__file__).parent.parent / os.environ.get("VIDEO_FILE", "clips/test1.mov")
 # The only name the console sees for a clip (cam.name). A clip uses the camera's HFOV and
