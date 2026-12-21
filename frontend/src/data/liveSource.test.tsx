@@ -143,18 +143,18 @@ test("a backend that goes silent and then drops is logged once", () => {
   expect(FakeWebSocket.all).toHaveLength(2);
 });
 
-test("focus view shows LINK LOST too, with no crosshair", () => {
+test("focus view shows LINK LOST too, with no reticle", () => {
   window.history.replaceState(null, "", "/?view=focus");
   render(<App source={new LiveSource()} />);
   FakeWebSocket.last.open();
   FakeWebSocket.last.send({ ...CONNECTED, links: { ...CONNECTED.links, cam: "OK" } });
   expect(chips()).toEqual(["CAM OK 0 FPS", "TURRET OFF"]);
-  expect(document.querySelector(".crosshair")).toBeTruthy();
+  expect(document.querySelector(".reticle")).toBeTruthy();
 
   FakeWebSocket.last.drop();
   expect(chips()).toEqual(["LINK LOST", "CAM OFF", "TURRET OFF"]);
   expect(screen.getByText("NO SIGNAL")).toBeTruthy();
-  expect(document.querySelector(".crosshair")).toBeNull();
+  expect(document.querySelector(".reticle")).toBeNull();
 });
 
 test("retries after 500, 1000, 2000, 4000, 5000, 5000 ms, starting over after a success", () => {

@@ -28,6 +28,7 @@ class Links(BaseModel):
 class Cam(BaseModel):
     fps: float = 0.0
     name: str | None = None
+    hfov: float | None = None
 
 
 class Zoom(BaseModel):

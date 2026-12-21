@@ -487,9 +487,49 @@ p {
   font-size: var(--size-mono-large);
 }
 
-.crosshair {
-  position: relative; /* above the video */
-  color: var(--accent);
+/* Fills the video, so its marks measure in the video's own pixels. Lets clicks through. */
+.reticle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+}
+
+.reticle-lines {
+  stroke: var(--text-bright);
+}
+
+/* The same marks again, wider and dark, underneath: readable on any scene. */
+.reticle-halo {
+  stroke: var(--halo);
+}
+
+.reticle-lines .reticle-arm {
+  stroke-width: var(--reticle-arm-w);
+}
+
+.reticle-lines .reticle-fine {
+  stroke-width: var(--reticle-fine-w);
+}
+
+.reticle-halo .reticle-arm {
+  stroke-width: calc(var(--reticle-arm-w) + var(--halo-extra));
+}
+
+.reticle-halo .reticle-fine {
+  stroke-width: calc(var(--reticle-fine-w) + var(--halo-extra));
+}
+
+.reticle-labels {
+  fill: var(--text-bright);
+  stroke: var(--halo);
+  stroke-width: var(--reticle-label-halo-w);
+  paint-order: stroke;
+  font-family: var(--font-mono);
+  font-size: var(--size-mono);
 }
 
 .hud {

@@ -1,15 +1,15 @@
 import type { ConsoleState } from "../data/source";
-import { Crosshair } from "./Crosshair";
 import { HeadingTape } from "./HeadingTape";
 import { ModeBadge, Readouts } from "./Readouts";
+import { Reticle } from "./Reticle";
 import { TiltLadder } from "./TiltLadder";
 
-/** Drawn over the console feed. The crosshair only shows with live video. */
+/** Drawn over the console feed. The reticle only shows with live video. */
 export function FeedHud({ state }: { state: ConsoleState }) {
   const { cam, turret, latency_ms: latency } = state;
   return (
     <div className="feed-hud">
-      {state.links.cam === "OK" && <Crosshair />}
+      {state.links.cam === "OK" && <Reticle hfov={cam.hfov} />}
       <div className="hud hud-top-left">
         <span className="hud-item camera-label mono">
           {cam.name ? `CAM 01 / ${cam.name}` : "CAM 01"}

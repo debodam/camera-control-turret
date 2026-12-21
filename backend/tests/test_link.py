@@ -85,7 +85,7 @@ def test_state_matches_the_contract(client):
             "adsb": "OFF",
             "input": "KEYBOARD",
         },
-        "cam": {"fps": 0, "name": "iPhone"},
+        "cam": {"fps": 0, "name": "iPhone", "hfov": 69.0},
         "zoom": {
             "level": 1.0,
             "target": 1.0,

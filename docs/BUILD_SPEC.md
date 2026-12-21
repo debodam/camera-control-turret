@@ -77,7 +77,7 @@ State snapshots at 15 Hz over `/ws`:
 ```json
 {"type":"state","t":1734490867.1,
  "links":{"backend":"OK","cam":"OK","turret":"SIM","sdr":"OFF","adsb":"OFF","input":"KEYBOARD"},
- "cam":{"fps":29.8,"name":"iPhone"},
+ "cam":{"fps":29.8,"name":"iPhone","hfov":69.0},
  "turret":{"pan":12.4,"tilt":-4.0,"target_pan":12.4,"target_tilt":-4.0,"slew":38.0,"limits":{"pan":[-20,20],"tilt":[-11,11]}},
  "latency_ms":null,"mode":"DAY","recording":false}
 ```
@@ -98,6 +98,7 @@ Commands from the frontend:
 Field notes:
 - `zoom` (top-level object, replaces the earlier `cam.zoom` idea): `{"level":2.0,"target":4.0,"base":1.0,"max":4.0,"ads":false,"kind":"DIGITAL"}`. `level` is the current magnification, `target` where it is animating to, `base` the level to return to when ADS is released, `kind` is `DIGITAL` or `CAMERA` (Step 6b).
 - `zoom` command sets the base level directly, `zoom_step` moves one preset level up (1) or down (-1), `ads` holds or releases aim-down-sights.
+- `cam.hfov` (R1): the camera's horizontal field of view in degrees at 1x, from `CAMERA_HFOV_DEG` in `config.py`. The reticle's degree marks use it.
 - `turret.slew`: current angular speed in deg/s (magnitude of pan and tilt rate).
 - `latency_ms`: time from the backend receiving a movement command to the turret reporting that it moved. `null` until a turret can measure it (the sim reports 0, the Arduino will report a real number).
 - `record`: starts or stops a session recording (Step 8). The backend replies with an event and flips `recording`.
@@ -161,6 +162,11 @@ DONE WHEN: 25+ FPS in the browser, unplug and replug recovers without restarting
 Everything under "Feed" in DESIGN.md section 4, drawn as an HTML/SVG overlay on the video from state: camera label, DAY badge, heading tape, reticle, tilt ladder, PAN/TILT/SLEW/ZOOM readouts. H toggles the HUD.
 
 DONE WHEN: HUD matches the design and moves with state, with no drop in feed FPS.
+
+R1 (built after Step 4): the camera reticle replaces the old crosshair in the console feed and focus view.
+- `CAMERA_HFOV_DEG` in `config.py`, sent as `cam.hfov`. The reticle takes degrees per pixel from it and the drawn feed width, and takes a zoom level (fixed at 1 until Step 6b).
+- The iPhone value is 69 deg, an ESTIMATE, measure after Jan 11: its main lens is about 26 mm full-frame equivalent, 2 x atan(36 / 52) = 69 deg. `backend/tools/measure_hfov.md` and `backend/tools/hfov.py` measure it.
+- The thermal view gets the reticle when the thermal tab is built (Step 10).
 
 ## Step 5: Turret interface + movement (backend, stretch tonight)
 - `turret/base.py`: `set_rate(pan, tilt)`, `set_target(pan, tilt)`, `update(dt) -> (pan, tilt)`, `limits`, `link_status`. Nothing outside `turret/` knows which turret is plugged in.

@@ -142,7 +142,7 @@ test("the source stays subscribed and the rail tab stays selected across switche
   expect(screen.getByRole("button", { name: "THERMAL" }).getAttribute("aria-pressed")).toBe("true");
 });
 
-test("shows mock values, with no crosshair while there is no video", () => {
+test("shows mock values, with no reticle while there is no video", () => {
   open("/?view=focus");
   const text = screen.getByRole("main").textContent;
   for (const part of [
@@ -159,16 +159,16 @@ test("shows mock values, with no crosshair while there is no video", () => {
     expect(text).toContain(part);
   }
   expect(text).toMatch(/\d\d:\d\d:\d\d/);
-  expect(document.querySelector(".crosshair")).toBeNull();
+  expect(document.querySelector(".reticle")).toBeNull();
 });
 
-test("reads its values from state, with the crosshair when the camera is live", () => {
+test("reads its values from state, with the reticle when the camera is live", () => {
   const { links, turret } = NOTHING_CONNECTED;
   open(
     "/?view=focus",
     sourceOf({
       links: { ...links, cam: "OK" },
-      cam: { fps: 29.8, name: "" },
+      cam: { fps: 29.8, name: "", hfov: 69 },
       turret: { ...turret, pan: 12.4, tilt: -4 },
       mode: "NIGHT",
     }),
@@ -178,5 +178,5 @@ test("reads its values from state, with the crosshair when the camera is live", 
     expect(text).toContain(part);
   }
   expect(text).not.toContain("NO SIGNAL");
-  expect(document.querySelector(".crosshair")).toBeTruthy();
+  expect(document.querySelector(".reticle")).toBeTruthy();
 });

@@ -23,6 +23,7 @@
   --night-bg: #2a2410;
   --hud-scrim: rgb(11 14 17 / 72%);
   --hud-scrim-strong: rgb(11 14 17 / 80%);
+  --halo: rgb(5 7 10 / 55%);
 
   /* Fonts */
   --font-ui: "Inter", sans-serif;
@@ -55,6 +56,10 @@
   --tab-h: 52px;
   --side-w: 360px;
   --expand-size: 32px;
+  --reticle-arm-w: 1.5px;
+  --reticle-fine-w: 1.2px;
+  --halo-extra: 2px;
+  --reticle-label-halo-w: 3px;
   --tape-w: 212px;
   --tape-tick-w: 48px;
   --control-h: 44px;
