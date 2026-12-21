@@ -15,6 +15,7 @@ from CoreFoundation import (
 )
 
 from app import config
+from app.video.clip import open_clip
 from app.video.zoom import DigitalZoom, crop
 
 
@@ -65,8 +66,20 @@ def encode(frame) -> bytes:
     return jpeg.tobytes()
 
 
+def open_source():
+    """The video source from config: the camera, or a clip played as if it were the camera.
+    Both read like a cv2.VideoCapture. Nothing outside video/ knows which one it is."""
+    return open_clip() if config.CAMERA_SOURCE == "file" else open_camera()
+
+
+def source_name() -> str:
+    """The only name for the source that leaves the backend (cam.name)."""
+    return config.VIDEO_DISPLAY_NAME if config.CAMERA_SOURCE == "file" else config.CAMERA_DISPLAY_NAME
+
+
 class Camera:
-    """The thread only captures and encodes. Everything else happens on the event loop."""
+    """The video source: the camera, or a clip standing in for it (see open_source).
+    The thread only captures and encodes. Everything else happens on the event loop."""
 
     def __init__(self, on_event: Callable[[str], None], zoom: DigitalZoom) -> None:
         self._on_event = on_event
@@ -120,7 +133,7 @@ class Camera:
     def _capture(self) -> None:
         while not self._stopping.is_set():
             asyncio.run_coroutine_threadsafe(self._refresh(), self._loop).result()
-            capture = open_camera()
+            capture = open_source()
             if capture is not None:
                 try:
                     self._read_until_lost(capture)

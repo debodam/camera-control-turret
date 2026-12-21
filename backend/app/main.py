@@ -33,7 +33,7 @@ from app.state import (
     ZoomCommand,
     ZoomStepCommand,
 )
-from app.video.capture import Camera
+from app.video.capture import Camera, source_name
 from app.video.zoom import DigitalZoom, effective_hfov
 
 events = EventChannel()
@@ -84,7 +84,7 @@ def zoom_state() -> Zoom:
 def console_state() -> ConsoleState:
     return ConsoleState(
         links=Links(cam=camera.link),
-        cam=Cam(fps=camera.fps, name=config.CAMERA_DISPLAY_NAME, hfov=config.CAMERA_HFOV_DEG),
+        cam=Cam(fps=camera.fps, name=source_name(), hfov=config.CAMERA_HFOV_DEG),
         zoom=zoom_state(),
     )
 
