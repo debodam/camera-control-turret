@@ -54,7 +54,7 @@ def health() -> dict[str, str]:
 def console_state() -> ConsoleState:
     return ConsoleState(
         links=Links(cam=camera.link),
-        cam=Cam(fps=camera.fps, name=config.CAMERA_NAME),
+        cam=Cam(fps=camera.fps, name=config.CAMERA_DISPLAY_NAME),
     )
 
 

@@ -77,7 +77,7 @@ State snapshots at 15 Hz over `/ws`:
 ```json
 {"type":"state","t":1734490867.1,
  "links":{"backend":"OK","cam":"OK","turret":"SIM","sdr":"OFF","adsb":"OFF","input":"KEYBOARD"},
- "cam":{"fps":29.8,"name":"Osmo Pocket 3"},
+ "cam":{"fps":29.8,"name":"iPhone"},
  "turret":{"pan":12.4,"tilt":-4.0,"target_pan":12.4,"target_tilt":-4.0,"slew":38.0,"limits":{"pan":[-20,20],"tilt":[-11,11]}},
  "latency_ms":null,"mode":"DAY","recording":false}
 ```
@@ -139,14 +139,14 @@ DONE WHEN: stopping and restarting the backend shows the disconnect and recovers
 - Check the camera feed is clean (no on-screen overlays). If not, turn them off on the camera, not in code.
 
 Decisions:
-- `config.py` holds the camera index, camera name "Osmo Pocket 3" (sent as `cam.name`), capture size 1920 x 1080, JPEG quality 80, retry interval 2 s and lost timeout 2 s.
-- Camera selection by name: the backend only opens a camera whose reported device name contains `camera_name_match` in `config.py` ("Pocket 3" for now). It never falls back to another camera, so it can't silently stream the MacBook's built-in camera. The opened device's name is logged in the event log. When the Arducam arrives, changing `camera_name_match` is the whole swap.
-- OPEN: macOS reports the Pocket 3 as "OsmoPocket3", which doesn't contain "Pocket 3". The built code also differs from this rule: it opens camera index 0 only, and only if its name is exactly `CAMERA_MACOS_NAME`. It logs "Camera connected" without the device name. C1 has to settle the match string and whether the index is found by name.
-- C1: the iPhone through Continuity Camera is the live camera for the trip (set `camera_name_match` to the name it reports). Use it wired, with cellular data off on the iPhone, landscape, with Center Stage and other video effects off: Center Stage pans and zooms the picture by itself, which fights the turret, zoom and detection. In India it is handheld, so the picture shakes. That's fine as long as the logic works.
-- OPEN: the iPhone reports a name containing the owner's name. Logging the device name would put it in recordings and any public replay.
+- `config.py` holds `CAMERA_MATCH`, `CAMERA_DISPLAY_NAME` (sent as `cam.name`), capture size 1920 x 1080, JPEG quality 80, retry interval 2 s and lost timeout 2 s.
+- Camera selection by name (C1): the backend opens the first camera whose device name contains `CAMERA_MATCH`, ignoring case. Default "iPhone". "OsmoPocket3" for the Pocket 3, which is the name macOS reports for it. The index is found by name each time it opens, in OpenCV's own order: video and muxed devices, sorted by unique ID. If no device matches, cam is LOST and it retries every 2 s. It never falls back to another camera, so it can't silently stream the MacBook's built-in camera. When the Arducam arrives, changing `CAMERA_MATCH` and `CAMERA_DISPLAY_NAME` is the swap.
+- Privacy (C1): device names can contain the owner's name. The full device name is never logged, sent in state or events, or written to a file. Only `CAMERA_DISPLAY_NAME` (default "iPhone") leaves the backend. The helper script may print full names to its terminal only.
+- C1: the iPhone through Continuity Camera is the live camera for the trip. Use it wired, with cellular data off on the iPhone, landscape, with Center Stage and other video effects off: Center Stage pans and zooms the picture by itself, which fights the turret, zoom and detection. In India it is handheld, so the picture shakes. That's fine as long as the logic works.
+- OPEN: unplugging the cable doesn't disconnect the iPhone. Continuity Camera switches to wireless and keeps streaming, which could use cellular data. The backend can't tell wired from wireless. Disconnect from the iPhone to stop it.
 - V1: video-file camera source. The backend plays a recorded clip (an iPhone video AirDropped to the Mac) as if it were the live camera, looping, at real-time speed. Selected in config. It goes through the same thread, encoder, `/video.mjpg` and cam link as a live camera, so nothing downstream knows the difference.
 - OPEN: how the video-file source reports `cam.name` and `cam.fps`, whether the loop point sends CAM events, and which HFOV it uses.
-- The helper script is `backend/tools/list_cameras.py`. It lists each index that opens, its default resolution and what it reports after requesting 1920 x 1080, and releases every camera it opens.
+- The helper script is `backend/tools/list_cameras.py`. It lists each camera in OpenCV's index order with its full device name, the size and frame rate it really delivers after requesting 1920 x 1080, and which one `CAMERA_MATCH` picks. It releases every camera it opens. `--snap` saves one frame per camera in `.debug/`.
 - One background thread captures. It starts with the app and stops cleanly on shutdown, releasing the camera. Each new frame is JPEG-encoded once and shared by all stream clients. A client is never sent the same frame twice.
 - `cam.fps` is the number of frames captured in the last second. The CAM chip rounds it to a whole number. Focus view keeps one decimal.
 - The cam link is OK while frames arrive and LOST after 2 s without one, including at startup with no camera. It is OFF only during LINK LOST.
