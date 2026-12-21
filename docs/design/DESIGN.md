@@ -33,7 +33,7 @@ Put these in `frontend/src/styles/tokens.css` as CSS custom properties (`--bg`, 
 | TEXT_BRIGHT | `#E6F6FD` | Key values (pan, tilt, active tab) |
 | TEXT_MUTED | `#8A949E` | Labels, timestamps, units |
 | TEXT_SECONDARY | `#B7C0C8` | Inactive tabs, secondary values |
-| ACCENT | `#4FC3F7` | Operator controls, crosshair, active tab border, primary button |
+| ACCENT | `#4FC3F7` | Operator controls, lock-on brackets, active tab border, primary button |
 | ACCENT_INK | `#06141B` | Text on an ACCENT button |
 | OK | `#7EE2A0` (border `#2B5D3A`) | Healthy link |
 | WARN | `#F5A524` text `#F5C26B` (border `#6B5320`) | New detection, stale link |
@@ -102,7 +102,7 @@ Viewport rules:
 
 ## 4. Regions
 
-**Top bar.** Left: target icon (circle + crosshair) in ACCENT, "MISSION CONSOLE", and under it "SITE 01 / DESK TURRET" in TEXT_MUTED mono. Middle: status chips in order CAM, DET, TURRET, SDR, ADS-B, INPUT. DET (Phase 2): `DET  OK  10 Hz`, `DET  LOADING` (WARN), `DET  ERR`, or `DET  OFF`. Right: UTC clock, local clock, REC indicator (red dot + elapsed time, only while recording).
+**Top bar.** Left: target icon (circle + crosshair) in ACCENT, "MISSION CONSOLE", and under it "SITE 01 / DESK TURRET" in TEXT_MUTED mono. Middle: status chips in order CAM, DET, TURRET, SDR, ADS-B, INPUT. TURRET shows `FOLLOW` while Step 12 is following a track. OPEN: its other states and their colours. DET (Phase 2): `DET  OK  10 Hz`, `DET  LOADING` (WARN), `DET  ERR`, or `DET  OFF`. Right: UTC clock, local clock, REC indicator (red dot + elapsed time, only while recording).
 
 **Status chip.** Mono 11, 4 x 8 padding, 1 px border, radius 3. Five states:
 | State | Text | Border | Example |
@@ -120,24 +120,36 @@ Viewport rules:
 **Feed.** Video scaled to fill 972 x 547, 1 px BORDER around it. HUD on top, every text item on a HUD_SCRIM backing:
 - Top left: `CAM 01 / <camera name>`, and under it the mode badge (DAY on `#E6F6FD` with dark text, NIGHT on `#2A2410` with `#F5C26B` text).
 - Top centre: heading tape for pan (ticks every 30 deg, current heading bright, ACCENT caret under it).
-- Centre: crosshair, four ACCENT strokes 2 px wide, 18 px long, 20 px gap in the middle. The crosshair only shows while there is live video. With no video (NO SIGNAL, LINK LOST) it is hidden, in the console feed and in focus view.
+- Centre: the camera reticle (see "Reticle" below), at every zoom level including 1x. It only shows while there is live video. With no video (NO SIGNAL, LINK LOST) it is hidden, in the console feed and in focus view.
 - Right edge, vertically centred: tilt ladder (+20, +10, current, -10, -20), current value bright with a caret.
 - Bottom left: PAN, TILT, SLEW, ZOOM readouts. ZOOM shows level and kind: `ZOOM 2.0x DIGITAL` (or `CAMERA`). Bottom right: command-to-movement latency.
+- **Reticle (all zoom levels, console feed, focus view and thermal view).** One crosshair everywhere, styled on an EO/IR surveillance camera:
+  - Four 1.5 px arms from 14 px to 54 px out from the centre, with an open centre marked by four tiny corner brackets (a 12 px box, 3 px corners).
+  - Degree stadia: separate 12 px tick marks (no connecting line) left, right, up and down at three multiples of a step, labelled with degrees (above the horizontal ticks, right of the vertical ones). Pixels per degree = feed width / effective HFOV. The step is the smallest of 1, 2, 5, 10 or 15 degrees whose spacing is at least 62 px, so the marks never crowd the arms: on the Arducam that is about 5°, 10°, 15° at 1x and 2°, 4°, 6° at 2x. Ticks that would fall off the feed are dropped.
+  - Lines and labels TEXT_BRIGHT `#E6F6FD` with a dark halo (`#05070A` at 55%, 2 px wider), readable on any scene.
 - **Zoomed (level above 1x): camera view.** Reference: `docs/design/zoom-ads.png` and `zoom-ads.reference.html`. Styled on a modern EO/IR surveillance camera overlay, full frame, no scope mask, no vignette.
-  - **Centre reticle.** Four 1.5 px arms from 14 px to 60 px out from the centre, with an open centre marked by four tiny corner brackets (a 12 px box, 3 px corners). Replaces the normal crosshair while zoomed.
-  - **Degree stadia.** Separate tick marks (no connecting line) at 2, 3 and 4 degrees left, right, up and down from centre, 12 px long, labelled `2°`, `3°`, `4°` (above the horizontal ticks, right of the vertical ones). Spacing in pixels = feed width / effective HFOV, so the marks stay true at every zoom level.
+  - **Reticle.** The same camera reticle as at 1x (above). Only the stadia spacing changes with zoom.
+  - Zoomed, the extras below appear on top of the reticle.
   - **Contrast on any scene.** Reticle lines and labels are TEXT_BRIGHT `#E6F6FD` with a dark halo underneath (`#05070A` at 55 to 60%, 2 px wider than the line).
   - **Zoom bar (W to T).** On the right edge, vertically centred, on HUD_SCRIM: a vertical track labelled T at the top and W at the bottom, a tick and label per preset of the current camera (1x, 2x on the Arducam), the filled section in ACCENT from W up to the current level, and an ACCENT thumb at the current level. Its own label beside the thumb shows the level (`2x`).
   - **Overview inset.** Bottom right: a small 1x view of the whole frame (about 16% of the feed width) with an ACCENT rectangle showing where the zoomed view sits, titled `OVERVIEW 1x`. This is the camera-style answer to "where am I looking".
   - **HUD.** Bottom left: ADS tag (ACCENT outline), `2.0x  D-ZOOM` in TEXT_BRIGHT, and `NFOV <effective HFOV>°`, then PAN and TILT. At 1x the label reads `WFOV`. Bottom right: controls hint (`LT HOLD / D-PAD STEP / R3 RESET`) and mode badge.
   - Detection boxes draw under the reticle, same styles as the normal feed.
-  - **Transition.** Zoom changes animate over 150 ms ease-out (picture and stadia spacing together). The reticle swaps for the normal crosshair when the level returns to 1x.
+  - **Transition.** Zoom changes animate over 150 ms ease-out (picture and stadia spacing together). At 1x the zoom extras (bar, inset, ADS tag) fade out and the reticle stays.
 - The same rules apply in focus view, which also shows the ZOOM readout bottom left beside PAN and TILT.
 - Detections: 1.5 px WARN box, with a filled WARN label above it in dark text: `TRK-0007  PERSON  0.91`.
   - NEW tracks: as above.
   - ACK tracks: 1 px TEXT_SECONDARY box, label on HUD_SCRIM in TEXT_SECONDARY. Still visible, no longer shouting.
   - LOST tracks: not drawn.
   - A label that would go off the top edge of the video sits inside the box instead.
+- **Follow (Step 12).** While a track is followed:
+  - Lock-on corner brackets in ACCENT around its box.
+  - A dotted predicted path from the box. OPEN: its colour and how far ahead it reaches.
+  - A tag at top centre: `FOLLOW  TRK-0007  ERR 0.4°`. OPEN: the heading tape already sits at top centre.
+  - COAST: the brackets and tag turn WARN and dashed.
+  - LOST: they flash ERR, then follow ends. OPEN: flash rate and duration.
+  - The TURRET chip shows FOLLOW, and the track's row button reads `Following`.
+  - The same in focus view and thermal view.
 - No video: draw the feed background and a centred `NO SIGNAL` in TEXT_MUTED. Never a black hole.
 
 **Control row.** Buttons 44 px tall. Primary (Start sweep): ACCENT fill, ACCENT_INK text. Secondary (Recentre, Record, Snapshot): SURFACE_RAISED fill, BORDER_STRONG border. Right side: one mono status line in TEXT_MUTED, e.g. `OPERATOR IN CONTROL / SWEEP IDLE / LIMITS PAN ±20 TILT ±11`.
@@ -145,7 +157,7 @@ Viewport rules:
 **Focus view.** A full-screen camera view for when the operator wants the picture, not the dashboard. It uses the layout of `console-foundation.png`.
 - Enter: an expand button in the feed's top-right corner (icon only, `aria-label="Focus view"`, 32 x 32, on HUD_SCRIM), or the F key.
 - Leave: a "Back to console" button (secondary style) or Esc.
-- The video fills the viewport at 16:9, letterboxed in BG. Top left: MISSION CONSOLE, then the CAM and TURRET chips. Top right, stacked right-aligned with 6 px gaps: local clock (Focus view clock role, 15 px), FPS, then the Back to console button. Centre: crosshair (hidden with no video). Bottom left: PAN and TILT. Bottom right: mode badge. Same scrim rule as the feed HUD.
+- The video fills the viewport at 16:9, letterboxed in BG. Top left: MISSION CONSOLE, then the CAM and TURRET chips. Top right, stacked right-aligned with 6 px gaps: local clock (Focus view clock role, 15 px), FPS, then the Back to console button. Centre: the camera reticle (hidden with no video). Bottom left: PAN and TILT. Bottom right: mode badge. Same scrim rule as the feed HUD.
 - The URL reflects it (`?view=focus`), so the browser back button and a refresh both land in the right view.
 - It is the same video stream and the same state, not a second connection. Keyboard and controller driving work identically in both views. The LINK LOST state shows here too.
 
@@ -157,7 +169,7 @@ Viewport rules:
 
 **Panels** (Tracks, RF, Airspace, Event log, Panorama). SURFACE fill, 1 px BORDER, 12 padding. Header row: title left (Inter SemiBold 12, letter-spaced), one mono meta value right in TEXT_MUTED. The meta slot is always rendered, empty until its panel has a value ("3 ACTIVE", "8 STOPS"), so headers never shift when data arrives.
 
-**Track row.** 4 px colour bar on the left (WARN person/change, ERR RF, ACCENT aircraft). Line 1: ID and type in mono SemiBold, state on the right (NEW in WARN, ACK/INFO in TEXT_SECONDARY). Line 2: source / key values / age in TEXT_MUTED. NEW rows get a faint amber background `#17150E` and an Ack button.
+**Track row.** 4 px colour bar on the left (WARN person/change, ERR RF, ACCENT aircraft). Line 1: ID and type in mono SemiBold, state on the right (NEW in WARN, ACK/INFO in TEXT_SECONDARY). Line 2: source / key values / age in TEXT_MUTED. NEW rows get a faint amber background `#17150E` and an Ack button. Every active row has a Follow button (Step 12), which reads `Following` on the followed track. OPEN: where it sits beside Ack on a NEW row.
 
 **Empty panel state.** Every panel exists from day one. A panel whose sensor isn't built yet shows its header and, centred in the body, a mono TEXT_MUTED line: `NO SOURCE`, plus a second line saying what will feed it (`RTL-SDR not connected`). This keeps the layout honest and makes the console look like a system with sensors coming online, not an unfinished app.
 
@@ -167,14 +179,18 @@ Exception: the Event Log is not a sensor. Its empty state is a single centred mo
 
 **Thermal view** (THERMAL rail tab, Phase 2). Reference: `docs/design/thermal-view.png` and `thermal-view.reference.html`. Opens full screen like focus view and uses the same camera overlay and zoom controls as the live feed.
 - A permanent banner, top centre, WARN text on `#2A2410`: `DATASET PLAYBACK  /  KAIST MULTISPECTRAL  /  NOT LIVE`. It can never be hidden, so no one mistakes it for the turret's camera.
-- The main picture is the thermal frame, white-hot palette by default (hot is bright). Top left shows `MISSION CONSOLE  /  THERMAL`, the DET chip and a `PALETTE  WHITE HOT` chip. Top right: clock and Back to console.
+- The main picture is the thermal frame shown in the **IRON** palette by default: cold is deep purple and near-black, warm is magenta and pink, hot is orange through yellow to pale yellow, so people and engines glow. Implement it with OpenCV's inferno colour map (`cv2.COLORMAP_INFERNO`) on the 8-bit thermal frame.
+- Palettes cycle with P or by clicking the palette chip: IRON, WHITE HOT, BLACK HOT. The chip shows the current one (`PALETTE  IRON`).
+- **The palette is display only.** The detector always runs on the raw single-channel thermal frame, never on the colourised image, so changing palette never changes what's detected.
+- Top left shows `MISSION CONSOLE  /  THERMAL`, the DET chip and the palette chip. Top right: clock and Back to console.
+- On the thermal picture, detection boxes are 2 px with a dark outline under them (`#05070A` at 70%, 2 px wider), so amber boxes stay visible against orange and yellow bodies.
 - Detection boxes use the normal NEW and ACK styles. Each label ends with the modality that found it: `RGB`, `THM` or `BOTH`.
 - **RGB picture-in-picture**, bottom right, where the zoom overview sits in live view: the matching RGB frame, titled `RGB  /  SAME FRAME`, with the same boxes drawn on it. A target the RGB detector missed is shown as a dashed ERR box, with a line under the inset: `RGB MISSED TRK-0003`. This is the story of the tab in one glance.
 - The zoom bar and the zoom reticle work here exactly as on the live feed (the zoom is applied to the dataset frames).
 - Bottom left, row 1: segmented mode toggle RGB / THERMAL / FUSED (active segment in ACCENT), the zoom readout, and the metrics line, e.g. `NIGHT  RECALL  RGB 0.41  THM 0.78  FUSED 0.83`. Numbers come from the evaluation script, never typed in.
 - Bottom left, row 2: playback bar on HUD_SCRIM: play/pause button, sequence name and DAY/NIGHT (`SET06 / V001  NIGHT`), a scrub bar (ACCENT fill, TEXT_BRIGHT thumb) and `elapsed / total`.
 
-**Sweep view** (SWEEP rail tab, Phase 2). Replaces the main column only.
+**Sweep view** (SWEEP rail tab). Replaces the main column only. This describes the turret version (Step 11). OPEN: what the Panorama panel and Sweep view show for the handheld version (Step 11h), which has two stitched passes and no stop angles.
 - The latest panorama, full width of the main column, stop angles underneath, changes boxed in WARN.
 - Under it, the previous sweep's panorama at the same scale, dimmed (60% opacity), so the change is visible by comparison.
 - A list of this sweep's changes on the right of the view (same row style as Tracks). Clicking one sends the turret to that stop's angle.

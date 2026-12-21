@@ -1,15 +1,38 @@
 # Turret Build Spec: Phase 1 (web console, interface first)
 
 Decided in the master planning chat. This replaces the earlier pygame spec completely.
-Build in order, one ticket per step. Don't start the next step until Debo confirms the current one works.
+Build in the order of "Build plan" below, one ticket per step or sub-step. Don't start the next one until Debo confirms the current one works.
 Visual rules live in `docs/design/DESIGN.md`. If a step shows this spec is wrong, flag it as TAKE TO MASTER CHAT instead of working around it.
+Lines marked `OPEN:` are gaps the master chat still has to decide. Don't build past one by guessing.
+
+## Build plan (Dec 20 to Jan 11)
+
+Built on main before Dec 20: Steps 1, 1b, 2, 3 and 4.
+
+**Tonight (Dec 20, before the trip).** Small, focused tickets, one prompt each.
+- D1: docs update for this plan.
+- C1: the iPhone as the live camera through Continuity Camera. The name check matches the iPhone instead of the Pocket 3. Wired, cellular data off (Step 3).
+- V1: video-file camera source (Step 3).
+- R1: the camera reticle replaces the old crosshair, if the HUD still draws the old cross (DESIGN.md section 4, "Reticle").
+- Stretch, only if time allows: Step 5 (5B SimTurret only), Step 6, Step 6b.
+
+**Plane (Dec 21).**
+- K1: Step 12's Kalman filter as a standalone module on synthetic tracks, no camera (Step 12, K1.1 to K1.6).
+
+**India (Dec 22 to Jan 11).** On recorded clips from the iPhone, through the video-file source.
+- Step 9: detection and tracks (S9.1 to S9.6).
+- K2: Step 12's perception half on real tracks, no turret control (K2.1 to K2.5).
+- Step 10: thermal tab (S10.1 to S10.5).
+- Step 11h: handheld panorama and change detection (S11.1 to S11.5).
+
+**Back Jan 11.** Step 7 controller, servos and Arduino, Step 12 control half, Step 11 sweep on turret angles, Step 8 record, replay and deploy, and the sub-250 g drone test last. The parts are ordered and waiting.
 
 ## Architecture
 
 ```
 Browser (React console)  <-- WebSocket /ws (state + events out, commands in) -->  FastAPI backend (laptop)
-Browser <img>            <-- MJPEG /video.mjpg ------------------------------------  camera capture thread
-                                                                                    turret (sim / Pocket 3 / Arduino later)
+Browser <img>            <-- MJPEG /video.mjpg ------------------------------------  camera thread (live camera or video file)
+                                                                                    turret (SimTurret now, Arduino later)
 ```
 
 - **Backend owns all hardware and all truth.** Camera, turret, limits, safety and the console state live in Python. The browser never talks to hardware.
@@ -108,17 +131,21 @@ DONE WHEN: F and the button both enter, Esc and the button both leave, `?view=fo
 DONE WHEN: stopping and restarting the backend shows the disconnect and recovers by itself, and the log records both.
 
 ## Step 3: Live video
-- Pocket 3 in USB webcam mode. A helper script lists camera indexes and resolutions.
+- Camera: built with the Pocket 3 in USB webcam mode. From C1, the iPhone through Continuity Camera. From V1, a recorded video file can stand in for the camera. A helper script lists camera indexes and resolutions.
 - Capture 1920 x 1080 on a background thread that keeps only the newest frame. Serve it as MJPEG at `/video.mjpg`.
 - The feed is an `<img crossorigin="anonymous">`, so the browser sends an `Origin` header. A plain `<img>` sends none and would be refused. `/video.mjpg` uses the same allowlist check as `/ws` and returns `Access-Control-Allow-Origin` for allowed origins. Works in Chrome and WebKit (Safari's engine). Firefox sends no `Origin` here, so it shows no video. It isn't supported.
 - Feed panel shows the stream. CAM chip from state: `CAM  OK  <fps> FPS` or `CAM  LOST`.
 - Camera unplugged: NO SIGNAL, retry every 2 s, recover on replug. Events logged.
-- Check the Pocket 3 feed is clean (no on-screen overlays). If not, turn them off on the camera, not in code.
+- Check the camera feed is clean (no on-screen overlays). If not, turn them off on the camera, not in code.
 
 Decisions:
 - `config.py` holds the camera index, camera name "Osmo Pocket 3" (sent as `cam.name`), capture size 1920 x 1080, JPEG quality 80, retry interval 2 s and lost timeout 2 s.
 - Camera selection by name: the backend only opens a camera whose reported device name contains `camera_name_match` in `config.py` ("Pocket 3" for now). It never falls back to another camera, so it can't silently stream the MacBook's built-in camera. The opened device's name is logged in the event log. When the Arducam arrives, changing `camera_name_match` is the whole swap.
-- An iPhone through Continuity Camera is an allowed test camera (set `camera_name_match` to the name it reports). Use it wired, held still in landscape (a proper mount isn't needed, propping it against something works), locked, with Center Stage and other video effects off: Center Stage pans and zooms the picture by itself, which fights the turret, zoom and detection. The Pocket 3 is still needed for the 5A gimbal test.
+- OPEN: macOS reports the Pocket 3 as "OsmoPocket3", which doesn't contain "Pocket 3". The built code also differs from this rule: it opens camera index 0 only, and only if its name is exactly `CAMERA_MACOS_NAME`. It logs "Camera connected" without the device name. C1 has to settle the match string and whether the index is found by name.
+- C1: the iPhone through Continuity Camera is the live camera for the trip (set `camera_name_match` to the name it reports). Use it wired, with cellular data off on the iPhone, landscape, with Center Stage and other video effects off: Center Stage pans and zooms the picture by itself, which fights the turret, zoom and detection. In India it is handheld, so the picture shakes. That's fine as long as the logic works.
+- OPEN: the iPhone reports a name containing the owner's name. Logging the device name would put it in recordings and any public replay.
+- V1: video-file camera source. The backend plays a recorded clip (an iPhone video AirDropped to the Mac) as if it were the live camera, looping, at real-time speed. Selected in config. It goes through the same thread, encoder, `/video.mjpg` and cam link as a live camera, so nothing downstream knows the difference.
+- OPEN: how the video-file source reports `cam.name` and `cam.fps`, whether the loop point sends CAM events, and which HFOV it uses.
 - The helper script is `backend/tools/list_cameras.py`. It lists each index that opens, its default resolution and what it reports after requesting 1920 x 1080, and releases every camera it opens.
 - One background thread captures. It starts with the app and stops cleanly on shutdown, releasing the camera. Each new frame is JPEG-encoded once and shared by all stream clients. A client is never sent the same frame twice.
 - `cam.fps` is the number of frames captured in the last second. The CAM chip rounds it to a whole number. Focus view keeps one decimal.
@@ -126,44 +153,47 @@ Decisions:
 - The backend sends CAM events: "Camera connected" when frames start and on each recovery, "Camera lost" when it goes LOST. Once per transition, never per retry.
 - The `<img>` is mounted only while the link and cam are both OK. Otherwise NO SIGNAL. Each time cam becomes OK it remounts with a fresh query param. `object-fit: contain`, never stretched or cropped.
 - Focus view follows the same rule. Only one view is mounted at a time, so a console only ever has one stream open.
-- The crosshair shows only while the video is showing.
+- The reticle (DESIGN.md section 4) shows only while the video is showing.
 
 DONE WHEN: 25+ FPS in the browser, unplug and replug recovers without restarting anything.
 
 ## Step 4: Feed HUD
-Everything under "Feed" in DESIGN.md section 4, drawn as an HTML/SVG overlay on the video from state: camera label, DAY badge, heading tape, crosshair, tilt ladder, PAN/TILT/SLEW/ZOOM readouts. H toggles the HUD.
+Everything under "Feed" in DESIGN.md section 4, drawn as an HTML/SVG overlay on the video from state: camera label, DAY badge, heading tape, reticle, tilt ladder, PAN/TILT/SLEW/ZOOM readouts. H toggles the HUD.
 
 DONE WHEN: HUD matches the design and moves with state, with no drop in feed FPS.
 
-## Step 5: Turret interface + movement (backend)
+## Step 5: Turret interface + movement (backend, stretch tonight)
 - `turret/base.py`: `set_rate(pan, tilt)`, `set_target(pan, tilt)`, `update(dt) -> (pan, tilt)`, `limits`, `link_status`. Nothing outside `turret/` knows which turret is plugged in.
 - Safety watchdog: if no command arrives for 250 ms, rates go to zero. The turret never keeps moving because a browser tab froze.
-- The watchdog runs inside the backend, so it can't help if the backend itself freezes. Any real turret (5A, or the Arduino later) also needs a stop that works without the backend, in its firmware or a separate process. SimTurret doesn't need one.
-- 5A (max 2 hours): drive the Pocket 3 gimbal through the unofficial Pocket3-Controller Mac app (YuhuanStudio, MCP tools `move_gimbal` / `stop_gimbal`). Requires macOS 27 on Apple Silicon, and our backend must still receive video. Any failure: stop, go to 5B.
-- 5B (fallback): SimTurret. A 960 x 540 window cut from the 1080p frame before it is encoded, moved by pan and tilt. Limits pan ±20, tilt ±11. Max slew 90 deg/s.
-- TURRET chip shows SIM or POCKET3. Event log records it.
+- The watchdog runs inside the backend, so it can't help if the backend itself freezes. Any real turret (the Arduino later) also needs a stop that works without the backend, in its firmware or a separate process. SimTurret doesn't need one.
+- 5A (dropped): driving the Pocket 3 gimbal through the Pocket3-Controller Mac app. The Pocket 3 stays home and no extra Mac software is used, so only 5B is built.
+- 5B: SimTurret. A 960 x 540 window cut from the 1080p frame before it is encoded, moved by pan and tilt. Limits pan ±20, tilt ±11. Max slew 90 deg/s.
+- TURRET chip shows SIM. Event log records it.
+- OPEN: the full list of TURRET chip states (SIM, the Arduino's state, FOLLOW from Step 12, OFF) and their chip colours.
 
 DONE WHEN: a goto command moves the view smoothly, it stops at the limits, the watchdog stops it when commands stop, and the HUD shows the real angles.
 
-## Step 6: Keyboard + control row
+## Step 6: Keyboard + control row (stretch tonight)
 - WASD and arrows: hold to send rate commands at 30 deg/s, Shift for 90 deg/s, sent at 20 Hz while held. Release sends zero.
 - C or the Recentre button sends `recenter`.
 - Click on the feed: `goto` that point (pixel offset to angle using the HFOV in config).
 - Keys are ignored while focus is in a text input.
+- Step 12 adds Tab + T to select a track to follow.
+- OPEN: where Tab + T sits in this key list. Tab also moves keyboard focus between buttons, which the console relies on for focus-visible states.
 
 DONE WHEN: smooth driving, no jitter on release, Recentre works from both the key and the button.
 
-## Step 6b: Zoom (sniper-style)
+## Step 6b: Zoom (sniper-style, stretch tonight)
 Magnification on the live feed, controlled like a scope in a shooter game.
 
 **How zoom is made (backend, one zoom provider interface like the turret):**
 - `DigitalZoom` (always available): crops the centre of the frame and scales it back up before encoding. It costs resolution: the Pocket 3 sends 1080p, so 4x shows about 480 x 270 real pixels. Max level comes from the camera's presets in config. The HUD labels it DIGITAL so nobody mistakes it for optical zoom.
-- `CameraZoom` (only if 5A worked): drives the Pocket 3's own zoom through the Pocket3-Controller app (`camera_set_zoom`). Sharper than DigitalZoom because the camera zooms before it scales down to 1080p. Labelled CAMERA.
+- `CameraZoom` (not built while 5A is dropped): would drive the Pocket 3's own zoom through the Pocket3-Controller app (`camera_set_zoom`). Sharper than DigitalZoom because the camera zooms before it scales down to 1080p. Labelled CAMERA.
 - The turret's real camera (Arducam IMX462 day/night, from Phase 3) has a fixed wide lens and no zoom control, so on the turret zoom is always `DigitalZoom`, with presets 1x and 2x only (2x still shows 960 x 540 real pixels and looks clean). Zoom presets are set per camera in config. `CameraZoom` stays as the slot for a future optical-zoom camera that exposes zoom over UVC. Swapping cameras then changes only the provider, not the controls or the HUD.
 - On SimTurret, zoom applies inside the sim's crop window. Zoom happens in the backend, so the stream, the recording and the detector's box mapping all see the same picture.
 
 **Levels and feel:**
-- Preset levels are set per camera in config: Pocket 3 (testing) 1x, 2x, 4x. Arducam (turret) 1x, 2x. Changes animate over 150 ms with ease-out, like a scope coming up. Never an instant jump.
+- Preset levels are set per camera in config: Pocket 3 (testing) 1x, 2x, 4x. iPhone 1x, 2x. Arducam (turret) 1x, 2x. Changes animate over 150 ms with ease-out, like a scope coming up. Never an instant jump.
 - **ADS (aim down sights):** hold to go to the ADS level (default 2x, or the next preset above the current base). Release returns to the base level. Like holding left trigger in Call of Duty.
 - **Sensitivity scales with zoom:** turn rates are divided by the current level (config multiplier, default 1.0), so the picture moves at the same speed on screen at every zoom level. This is what makes zoomed aiming controllable.
 - **Field of view follows zoom:** effective HFOV = HFOV / level. Click-to-centre, the heading tape scale and the tilt ladder all use the effective HFOV, so they stay correct when zoomed.
@@ -175,21 +205,24 @@ Magnification on the live feed, controlled like a scope in a shooter game.
 
 **Events:** zoom level changes are not logged (too noisy). ADS is not logged.
 
+Zoom never stops Step 12's follow.
+
 DONE WHEN: hold Z or right-click zooms in smoothly and releasing zooms back out; the wheel steps through the camera's presets; aiming at the highest preset feels as controllable as at 1x; click-to-centre lands on the clicked point at every zoom level; the feed stays at 25+ FPS.
 
-## Step 7: Controller
+## Step 7: Controller (back Jan 11)
 - Browser Gamepad API, polled every animation frame. Xbox or PlayStation over USB or Bluetooth in Chrome.
 - Left stick sets pan and tilt rate. Deadzone 0.12, cubic curve, max 90 deg/s at 1x (divided by zoom level, Step 6b). A or Cross recentres.
 - Zoom, mapped like Call of Duty:
   - Left trigger (LT / L2): hold for ADS. Treated as a button past 30% pull, so a light squeeze is enough.
   - D-pad up / down: step the base zoom level through the presets.
   - Right stick click (R3): back to 1x.
+- Follow (Step 12): D-pad left / right picks a track, X or Square starts following it.
 - Triggers and the D-pad are read with their own small deadzones so a resting finger doesn't zoom.
 - INPUT chip switches to CONTROLLER. Connect and disconnect are logged.
 
 DONE WHEN: fine aim on small pushes, fast slews at full push, holds still when released; LT zooms in and out smoothly; D-pad steps zoom; aiming at the highest preset is as controllable as at 1x.
 
-## Step 8: Record, replay, deploy
+## Step 8: Record, replay, deploy (back Jan 11)
 - R or a button starts and stops a recording: `sessions/<id>/video.mp4` plus `state.jsonl` and `events.jsonl` with timestamps.
 - `ReplaySource` plays a session in sync: video plus state, so every panel and alert replays as it happened. Play, pause and scrub.
 - Build a replay-only deployment of the frontend (no backend, no controls) with one curated session, and deploy it to Vercel. Controls are hidden and a "Replay of a recorded session" banner is shown.
@@ -202,15 +235,15 @@ Sweep, thermal, RF and airspace data, tracks data, Arduino, remote live control 
 
 ---
 
-# Phase 2: software only, during the India trip (3 weeks)
+# Phase 2: software only, during the India trip (Dec 22 to Jan 11)
 
-Hardware available: the laptop and an iPhone as the camera (Continuity Camera, see Step 3). The Pocket 3, controller, Arduino, servos and RTL-SDR stay home. Everything runs on SimTurret, so the 5A Pocket 3 gimbal test happens before the trip or waits until you're back. The phone can't be used for anything else while it's the camera. Everything must run offline once the downloads below are done.
+Hardware available: the laptop and an iPhone, handheld. No Pocket 3, no extra Mac software. The controller, Arduino, servos and RTL-SDR stay home. Nothing moves by motor. Most work runs on clips recorded on the iPhone and played through the video-file source (Step 3, V1). The live iPhone through Continuity Camera stays an option. The phone can't be used for anything else while it's the live camera. Everything must run offline once the downloads below are done.
+
+No RF or jamming work in India, and no RF datasets. RF and airspace stay for later.
 
 iPhone in India: run it wired to the Mac, with cellular data off on the iPhone. Apple notes that during wireless Continuity Camera the iPhone may drop Wi-Fi and use cellular data instead, which would mean roaming charges. Zoom presets for the iPhone camera: 1x and 2x.
 
-Before leaving: run the 5A Pocket 3 gimbal test at home, since the Pocket 3 isn't travelling. Its result decides whether the Pocket 3 can stand in for the turret later, not the India work.
-
-**Order:** 9 Detection and tracks, 10 Thermal tab, 11 Panorama sweep. Same priority as the original plan (thermal before sweep). If time runs short, 11 slips to Phase 3.
+**Order:** K1 on the plane, then 9 Detection and tracks, K2 (Step 12 perception half), 10 Thermal tab, 11h handheld panorama. If time runs short, 11h slips to Phase 3.
 
 **Footage:** nothing recorded on the trip is used for demos or the hosted replay. Demo sessions are recorded at home on the finished turret (Step 8's recorder, Phase 3).
 
@@ -233,20 +266,35 @@ State gains:
 - `box` is `[x, y, w, h]`, normalised 0 to 1, relative to the image the operator is currently shown (after any SimTurret crop).
 - `detector.status`: `OFF`, `LOADING`, `OK` or `ERR`.
 - `tracks[].source`: `CAM` (live detection) or `SWEEP` (found by a sweep).
+- `follow` (Step 12): `{"status":"TRACKING","track_id":"TRK-0007","err_deg":0.4,"pred":...,"coast_s":0.0}`. `status` is `OFF`, `TRACKING`, `COAST` or `LOST`.
+- OPEN: the shape of `follow.pred` and whether `err_deg` is one number or pan and tilt separately.
+
 New commands:
 ```json
 {"type":"ack","id":"TRK-0007"}
 {"type":"sweep","on":true}
+{"type":"follow","id":"TRK-0007"}
 ```
-New events: `TRACK` (new, lost), `ACK`, `SWEEP` (started, complete, aborted), `CHANGE` (new object at a stop), `DET` (detector loaded, failed).
+- OPEN: how the console ends a follow by command (for example `id` null), as opposed to manual override.
+
+New events: `TRACK` (new, lost), `ACK`, `SWEEP` (started, complete, aborted), `CHANGE` (new object at a stop, or in a handheld pass), `DET` (detector loaded, failed), `FOLLOW`.
 
 ## Step 9: Detection and tracks
-- **Model:** Ultralytics YOLO, nano size, latest release, version pinned. Runs on Apple Silicon through PyTorch MPS, with CPU fallback. Classes kept from COCO: person, bicycle, car, motorcycle, bus, truck. Confidence threshold in config (start at 0.5).
+- **Model:** Ultralytics YOLO, latest release, version pinned. Start with nano. S9.1 picks the size by measured FPS. Runs on Apple Silicon through PyTorch MPS, with CPU fallback. Classes kept from COCO: person, bicycle, car, motorcycle, bus, truck. Confidence threshold in config (start at 0.5).
 - **Tracking:** Ultralytics' built-in ByteTrack (`model.track(..., persist=True)`). Our layer on top maps its IDs to console IDs (TRK-0001, TRK-0002, counting up per session), only creates a track after 3 consecutive hits (no one-frame flicker tracks), and marks it LOST after 2 s unseen. NEW and ACK states live in our layer.
 - **Own thread.** Detection takes the newest frame, runs at a target rate from config (start 10 Hz) and never blocks capture or streaming. If it can't keep up, it skips frames, it never queues them.
 - **UI:** boxes and labels on the feed (and focus view) per DESIGN.md. Tracks panel lists active tracks, NEW first, with Ack. Ack sends `ack`, the row and box switch to ACK style. DET chip in the top bar. Tracks panel meta shows `<n> ACTIVE`.
 - **Events:** new track, lost track, ack, detector loaded.
 - Add the AGPL-3.0 `LICENSE` file in this step.
+- In India it runs on recorded iPhone clips through the video-file source.
+
+Sub-steps, one ticket each:
+- S9.1: YOLO on single frames. Choose the model size by measured FPS.
+- S9.2: detection worker on the newest frame.
+- S9.3: ByteTrack IDs.
+- S9.4: tracks in the contract, Tracks panel with NEW/ACK and Ack, events.
+- S9.5: boxes and TRK labels on the feed and focus view.
+- S9.6: `docs/results/detection.md`.
 
 DONE WHEN: walking into frame creates one NEW track that keeps its ID while you move; Ack works from the panel; leaving frame logs LOST after about 2 s; detection holds 8 Hz or more and the feed stays at 25+ FPS; it all works with Wi-Fi off.
 
@@ -258,10 +306,30 @@ The turret camera can't see heat, so this tab is clearly labelled dataset playba
 - **UI:** THERMAL rail tab opens the Thermal view (DESIGN.md section 4). Mode toggle RGB / THERMAL / FUSED, sequence picker, day/night filter, play, pause, scrub.
 - Stretch only: fine-tune the detector on FLIR thermal frames. Skip it if training is too slow on the laptop.
 
+Sub-steps, one ticket each:
+- S10.1: load aligned RGB and thermal pairs.
+- S10.2: playback and the iron palette.
+- S10.3: RGB picture-in-picture.
+- S10.4: detection on each, then late fusion.
+- S10.5: evaluation script and `docs/results/thermal.md`.
+
 DONE WHEN: a KAIST night sequence plays with fused boxes, the mode toggle visibly changes what's found, and the evaluation numbers are generated by the script, not typed in.
 
-## Step 11: Panorama sweep and change detection
-- **Sweep:** Start sweep (button or command) runs a preset across the pan limits at the current tilt: a fixed number of stops from config (start 8), settle 0.5 s at each, capture one frame. Runs through the turret interface only, so it works on SimTurret, 5A and the Arduino later.
+## Step 11h: Handheld panorama and change detection (India)
+The India version, with no turret. It makes the panorama from images, since there are no known angles.
+
+- S11.1: record two passes over the same scene with the iPhone, by hand.
+- S11.2: stitch each pass into a panorama with OpenCV's feature-based stitcher.
+- S11.3: align pass 2 to pass 1.
+- S11.4: change detection: difference, threshold, clean-up, minimum area.
+- S11.5: Panorama panel with change boxes, and CHANGE events.
+- OPEN: what the Panorama panel meta, the stop angles line and the Start sweep button show in the handheld version, and whether changes go into Tracks.
+
+DONE WHEN: OPEN: no DONE WHEN given for 11h.
+
+## Step 11: Panorama sweep and change detection (turret, back Jan 11)
+Angle-based placement waits for the turret. The handheld version above uses feature matching instead.
+- **Sweep:** Start sweep (button or command) runs a preset across the pan limits at the current tilt: a fixed number of stops from config (start 8), settle 0.5 s at each, capture one frame. Runs through the turret interface only, so it works on SimTurret and the Arduino later.
 - **Operator override:** any manual input (keyboard, click, controller, Recentre) aborts the sweep immediately and logs it. The operator is always in control.
 - **Panorama:** frames are placed by their known pan angle (angle to pixels using the HFOV in config), not by feature matching. That's deterministic, works on SimTurret, and is how a turret with known angles should do it.
 - **Change detection:** run the detector on each stop's frame and compare with the same stop in the previous sweep. An object with no IoU match at that stop is a change: boxed on the panorama, logged as CHANGE, and added to Tracks with source SWEEP.
@@ -269,5 +337,38 @@ DONE WHEN: a KAIST night sequence plays with fused boxes, the mode toggle visibl
 
 DONE WHEN: two sweeps in a row with a person added between them produces exactly one CHANGE at the right stop; a key press mid-sweep aborts it; the feed stays at 25+ FPS during a sweep.
 
+## Step 12: Track and Follow (visual servoing)
+The operator picks a track and the turret keeps it centred by itself. It is visual servoing, not gimbal stabilisation. No IMU.
+
+- **Select:** Follow button on a Tracks row, click its box on the feed, Tab + T on the keyboard, D-pad left / right and X or Square on the controller.
+- **Filter:** constant-velocity Kalman filter in angle space, `[az, el, v_az, v_el]`. Bearing comes from the turret's pan and tilt plus the pixel offset at the effective HFOV (Step 6b).
+- **Control:** feed-forward of the target's angular velocity plus PID on the predicted bearing error, clamped to max slew. An error deadband (start 0.3 deg, in config) covers servo deadband and stepping.
+- **Latency:** predict ahead by `latency_ms` plus the detection frame's age.
+- **Coasting:** on missed detections, follow the prediction (status COAST) and re-acquire the same track. After 1.0 s, LOST: the turret holds and follow ends.
+- **Manual override:** any manual input stops follow on the same frame. Zoom does not.
+- **Contract:** `state.follow`, the `follow` command and FOLLOW events (see "Contract additions").
+- **Measurement:** a script writes `docs/results/follow.md`: RMS error, % of time within 1 deg, coasts, re-acquisitions.
+- OPEN: a track is LOST after 2 s unseen (Step 9) but follow is LOST after 1.0 s. Confirm both, and what follow shows between 1 s and 2 s.
+- OPEN: VFOV for the vertical bearing (K1.1) isn't in config yet. Give it, or derive it from HFOV and the frame's aspect.
+
+**Rollout:**
+- K1, on the plane: the filter as a standalone module on synthetic tracks, no camera.
+  - K1.1: pixels to angles (bearing from pixel offset and HFOV/VFOV, including zoom).
+  - K1.2: 1D constant-velocity Kalman, written by hand (predict, update, the effect of P, Q and R).
+  - K1.3: 2D angle space `[az, el, v_az, v_el]` on synthetic paths, RMS error raw vs filtered.
+  - K1.4: coasting (predict only, 1.0 s to LOST, gated re-acquisition).
+  - K1.5: latency look-ahead (latency plus frame age).
+  - K1.6: `docs/results/kalman_synthetic.md` with plots and the tuned Q and R.
+- K2, in India: the perception half on real tracks from recorded clips, no turret control. With no turret, pan and tilt are 0 and `latency_ms` is null, so bearing is the pixel offset only and the look-ahead is frame age only.
+  - K2.1: one K1 filter per track.
+  - K2.2: coast through occlusion and re-acquire the same ID.
+  - K2.3: select a track (Follow button, click its box, Tab + T) and `state.follow`.
+  - K2.4: lock-on overlay (DESIGN.md section 4, "Follow").
+  - K2.5: `docs/results/follow.md` perception metrics.
+- Control half on the real servos from Jan 11.
+- A sub-250 g drone test last.
+
+DONE WHEN: OPEN: no DONE WHEN given for Step 12.
+
 ## Stays for home (Phase 3)
-RF spectrum and airspace panels (need the RTL-SDR), Arduino and servos, Arducam swap, controller testing on the real turret, recording the demo sessions for the hosted replay, and Step 11 if it slipped.
+From Jan 11: Step 7 controller, Arduino and servos, Step 12 control half, Step 11 sweep on turret angles, Step 8 record, replay and deploy (including the demo sessions for the hosted replay), and the sub-250 g drone test last. Later: RF spectrum and airspace panels (need the RTL-SDR), the Arducam swap, and Step 11h if it slipped.
