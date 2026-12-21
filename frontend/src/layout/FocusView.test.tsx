@@ -20,7 +20,7 @@ function open(url: string, source: ConsoleSource = new MockSource()) {
 
 function sourceOf(change: Partial<ConsoleState>): ConsoleSource {
   const snapshot = { state: { ...NOTHING_CONNECTED, ...change }, log: [] };
-  return { getSnapshot: () => snapshot, subscribe: () => () => {} };
+  return { getSnapshot: () => snapshot, subscribe: () => () => {}, send: () => {} };
 }
 
 beforeEach(() => window.history.pushState(null, "", "/"));
@@ -128,7 +128,7 @@ test("the source stays subscribed and the rail tab stays selected across switche
   const unsubscribe = vi.fn();
   const mock = new MockSource();
   const subscribe = vi.fn(() => unsubscribe);
-  open("/", { getSnapshot: () => mock.getSnapshot(), subscribe });
+  open("/", { getSnapshot: () => mock.getSnapshot(), subscribe, send: () => {} });
 
   await user.click(screen.getByRole("button", { name: "THERMAL" }));
   for (let i = 0; i < 3; i++) {

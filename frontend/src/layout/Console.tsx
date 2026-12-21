@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type MouseEventHandler, type Ref } from "react";
-import type { ConsoleEvent, ConsoleState } from "../data/source";
+import type { Command, ConsoleEvent, ConsoleState } from "../data/source";
 import { Airspace } from "../panels/Airspace";
 import { ControlRow } from "../panels/ControlRow";
 import { EventLog } from "../panels/EventLog";
@@ -30,6 +30,7 @@ interface ConsoleProps {
   onSelectTab: (tab: string) => void;
   expandRef: Ref<HTMLButtonElement>;
   onExpand: MouseEventHandler;
+  send: (command: Command) => void;
 }
 
 export function Console({
@@ -40,6 +41,7 @@ export function Console({
   onSelectTab,
   expandRef,
   onExpand,
+  send,
 }: ConsoleProps) {
   const zoom = useSyncExternalStore(onResize, getZoom);
   const narrow = zoom < 1;
@@ -54,7 +56,13 @@ export function Console({
         <TopBar state={state} />
         <Rail active={activeTab} onSelect={onSelectTab} />
         <main className="main">
-          <Feed state={state} showHud={showHud} expandRef={expandRef} onExpand={onExpand} />
+          <Feed
+            state={state}
+            showHud={showHud}
+            expandRef={expandRef}
+            onExpand={onExpand}
+            send={send}
+          />
           <ControlRow state={state} />
           <Panorama />
         </main>

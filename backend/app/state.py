@@ -32,7 +32,7 @@ class Cam(BaseModel):
 
 
 class Zoom(BaseModel):
-    """Magnification. Nothing changes it until Step 6b."""
+    """Magnification (Step 6b). Levels are digital: 1 is the whole frame."""
 
     level: float = 1.0
     target: float = 1.0
@@ -40,6 +40,9 @@ class Zoom(BaseModel):
     max: float = 4.0
     ads: bool = False
     kind: Literal["DIGITAL", "CAMERA"] = "DIGITAL"
+    presets: list[float] = [1.0]
+    lens: float = 1.0
+    hfov: float | None = None
 
 
 class Limits(BaseModel):
@@ -96,8 +99,30 @@ class RecordCommand(BaseModel):
     on: bool
 
 
+class ZoomCommand(BaseModel):
+    type: Literal["zoom"]
+    level: float
+
+
+class ZoomStepCommand(BaseModel):
+    type: Literal["zoom_step"]
+    dir: Literal[1, -1]
+
+
+class AdsCommand(BaseModel):
+    type: Literal["ads"]
+    on: bool
+
+
 Command = Annotated[
-    RateCommand | GotoCommand | RecenterCommand | RecordCommand, Field(discriminator="type")
+    RateCommand
+    | GotoCommand
+    | RecenterCommand
+    | RecordCommand
+    | ZoomCommand
+    | ZoomStepCommand
+    | AdsCommand,
+    Field(discriminator="type"),
 ]
 
 

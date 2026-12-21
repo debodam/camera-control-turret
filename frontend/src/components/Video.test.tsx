@@ -13,6 +13,7 @@ function fakeSource() {
       notify = listener;
       return () => {};
     },
+    send: () => {},
   };
   const set = (links: { backend?: string; cam: string }, fps = 0) =>
     act(() => {

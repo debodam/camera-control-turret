@@ -17,14 +17,29 @@ from fastapi import (
     status,
 )
 from fastapi.responses import StreamingResponse
+from pydantic import TypeAdapter, ValidationError
 from starlette.requests import HTTPConnection
 
 from app import config
-from app.state import Cam, ConsoleState, Event, EventChannel, Links
+from app.state import (
+    AdsCommand,
+    Cam,
+    Command,
+    ConsoleState,
+    Event,
+    EventChannel,
+    Links,
+    Zoom,
+    ZoomCommand,
+    ZoomStepCommand,
+)
 from app.video.capture import Camera
+from app.video.zoom import DigitalZoom, effective_hfov
 
 events = EventChannel()
-camera = Camera(on_event=lambda text: events.publish(Event(kind="CAM", text=text)))
+zoom = DigitalZoom(config.CAMERA_ZOOM_PRESETS, config.ZOOM_TRANSITION_S)
+camera = Camera(on_event=lambda text: events.publish(Event(kind="CAM", text=text)), zoom=zoom)
+commands: TypeAdapter[Command] = TypeAdapter(Command)
 
 
 @asynccontextmanager
@@ -51,10 +66,26 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def zoom_state() -> Zoom:
+    level = zoom.level
+    return Zoom(
+        level=level,
+        target=zoom.target,
+        base=zoom.base,
+        max=zoom.max,
+        ads=zoom.ads,
+        kind=zoom.kind,
+        presets=list(zoom.presets),
+        lens=config.CAMERA_LENS_BASE,
+        hfov=effective_hfov(config.CAMERA_HFOV_DEG, level),
+    )
+
+
 def console_state() -> ConsoleState:
     return ConsoleState(
         links=Links(cam=camera.link),
         cam=Cam(fps=camera.fps, name=config.CAMERA_DISPLAY_NAME, hfov=config.CAMERA_HFOV_DEG),
+        zoom=zoom_state(),
     )
 
 
@@ -70,10 +101,24 @@ async def send_events(websocket: WebSocket, queue: asyncio.Queue[Event]) -> None
         await websocket.send_text(event.model_dump_json())
 
 
-async def ignore_commands(websocket: WebSocket) -> None:
-    """Commands do nothing until there is a turret. Reading them also notices a disconnect."""
-    while (await websocket.receive())["type"] != "websocket.disconnect":
-        pass
+def handle(command: Command) -> None:
+    """Only zoom commands do anything until there is a turret."""
+    match command:
+        case ZoomCommand(level=level):
+            zoom.set_base(level)
+        case ZoomStepCommand(dir=direction):
+            zoom.step(direction)
+        case AdsCommand(on=on):
+            zoom.set_ads(on)
+
+
+async def handle_commands(websocket: WebSocket) -> None:
+    """Reading commands also notices a disconnect. A message that isn't a command is ignored."""
+    while (message := await websocket.receive())["type"] != "websocket.disconnect":
+        try:
+            handle(commands.validate_json(message.get("text") or ""))
+        except ValidationError:
+            pass
 
 
 @app.websocket("/ws", dependencies=[Depends(require_allowed_origin)])
@@ -84,24 +129,23 @@ async def console_link(websocket: WebSocket) -> None:
             async with anyio.create_task_group() as tasks:
                 tasks.start_soon(send_states, websocket)
                 tasks.start_soon(send_events, websocket, queue)
-                await ignore_commands(websocket)
+                await handle_commands(websocket)
                 tasks.cancel_scope.cancel()
         except* WebSocketDisconnect:
             pass  # The console went away while a message was being sent.
 
 
-async def mjpeg() -> AsyncIterator[bytes]:
+async def mjpeg(frames: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
     """The boundary follows each frame directly, so the browser shows it without waiting."""
     yield b"--frame\r\n"
-    async for jpeg in camera.frames():
+    async for jpeg in frames:
         yield b"Content-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % len(jpeg)
         yield jpeg + b"\r\n--frame\r\n"
 
 
-@app.get("/video.mjpg", dependencies=[Depends(require_allowed_origin)])
-async def video(origin: Annotated[str, Header()]) -> StreamingResponse:
+def stream(frames: AsyncIterator[bytes], origin: str) -> StreamingResponse:
     return StreamingResponse(
-        mjpeg(),
+        mjpeg(frames),
         media_type="multipart/x-mixed-replace; boundary=frame",
         headers={
             "Access-Control-Allow-Origin": origin,
@@ -109,3 +153,15 @@ async def video(origin: Annotated[str, Header()]) -> StreamingResponse:
             "Cache-Control": "no-store",
         },
     )
+
+
+@app.get("/video.mjpg", dependencies=[Depends(require_allowed_origin)])
+async def video(origin: Annotated[str, Header()]) -> StreamingResponse:
+    """The camera, zoomed."""
+    return stream(camera.frames(), origin)
+
+
+@app.get("/overview.mjpg", dependencies=[Depends(require_allowed_origin)])
+async def overview(origin: Annotated[str, Header()]) -> StreamingResponse:
+    """The whole frame, small, for the overview inset while zoomed in."""
+    return stream(camera.overview_frames(), origin)

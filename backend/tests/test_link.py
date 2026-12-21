@@ -93,6 +93,9 @@ def test_state_matches_the_contract(client):
             "max": 4.0,
             "ads": False,
             "kind": "DIGITAL",
+            "presets": [1.0, 2.0, 4.0],
+            "lens": 0.5,
+            "hfov": 108.0,
         },
         "turret": {
             "pan": 0,

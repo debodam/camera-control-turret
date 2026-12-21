@@ -24,11 +24,13 @@
   --hud-scrim: rgb(11 14 17 / 72%);
   --hud-scrim-strong: rgb(11 14 17 / 80%);
   --halo: rgb(5 7 10 / 55%);
+  --inset-bg: rgb(11 14 17 / 85%);
 
   /* Fonts */
   --font-ui: "Inter", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
   --size-tab: 10px;
+  --size-mono-small: 10px;
   --size-mono: 11px;
   --size-mono-large: 12px;
   --size-title: 12px;
@@ -60,6 +62,11 @@
   --reticle-fine-w: 1.2px;
   --halo-extra: 2px;
   --reticle-label-halo-w: 3px;
+  --zoom-transition: 150ms;
+  --overview-w: 16cqw; /* 16% of the feed's width */
+  --overview-frame-w: 1.8px;
+  --zoom-bar-w: 56px;
+  --zoom-bar-labels-w: 33px; /* "0.5x" in 11 px mono, 6 px left of the bar */
   --tape-w: 212px;
   --tape-tick-w: 48px;
   --control-h: 44px;

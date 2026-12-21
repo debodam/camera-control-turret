@@ -96,9 +96,9 @@ Commands from the frontend:
 {"type":"ads","on":true}
 ```
 Field notes:
-- `zoom` (top-level object, replaces the earlier `cam.zoom` idea): `{"level":2.0,"target":4.0,"base":1.0,"max":4.0,"ads":false,"kind":"DIGITAL"}`. `level` is the current magnification, `target` where it is animating to, `base` the level to return to when ADS is released, `kind` is `DIGITAL` or `CAMERA` (Step 6b).
-- `zoom` command sets the base level directly, `zoom_step` moves one preset level up (1) or down (-1), `ads` holds or releases aim-down-sights.
-- `cam.hfov` (R1): the camera's horizontal field of view in degrees at 1x, from `CAMERA_HFOV_DEG` in `config.py`. The reticle's degree marks use it.
+- `zoom` (top-level object, replaces the earlier `cam.zoom` idea): `{"level":2.0,"target":4.0,"base":1.0,"max":4.0,"ads":false,"kind":"DIGITAL","presets":[1.0,2.0,4.0],"lens":0.5,"hfov":69.1}`. Levels are digital (1 is the whole frame). `level` is the current magnification, `target` where it is animating to, `base` the level to return to when ADS is released, `kind` is `DIGITAL` or `CAMERA`. `presets` are the camera's digital levels, `lens` is `CAMERA_LENS_BASE` (the console shows `lens` x level), and `hfov` is the effective HFOV at `level` (Step 6b).
+- `zoom` command sets the base level directly (a digital level, clamped to the presets' range), `zoom_step` moves one preset level up (1) or down (-1) and stops at the ends, `ads` holds or releases aim-down-sights. Messages that aren't valid commands are ignored.
+- `cam.hfov` (R1): the camera's horizontal field of view in degrees at digital level 1, from `CAMERA_HFOV_DEG` in `config.py`. The reticle's degree marks use it.
 - `turret.slew`: current angular speed in deg/s (magnitude of pan and tilt rate).
 - `latency_ms`: time from the backend receiving a movement command to the turret reporting that it moved. `null` until a turret can measure it (the sim reports 0, the Arduino will report a real number).
 - `record`: starts or stops a session recording (Step 8). The backend replies with an event and flips `recording`.
@@ -164,7 +164,7 @@ Everything under "Feed" in DESIGN.md section 4, drawn as an HTML/SVG overlay on 
 DONE WHEN: HUD matches the design and moves with state, with no drop in feed FPS.
 
 R1 (built after Step 4): the camera reticle replaces the old crosshair in the console feed and focus view.
-- `CAMERA_HFOV_DEG` in `config.py`, sent as `cam.hfov`. The reticle takes degrees per pixel from it and the drawn feed width, and takes a zoom level (fixed at 1 until Step 6b).
+- `CAMERA_HFOV_DEG` in `config.py`, sent as `cam.hfov`. The reticle places its marks from it, the drawn feed width and the zoom level, on the pinhole model (Step 6b replaced R1's linear degrees per pixel).
 - The iPhone value is 108 deg, an ESTIMATE, measure after Jan 11. It is for the 0.5x ultra-wide lens, set in the macOS Video menu: about 13 mm full-frame equivalent, 2 x atan(36 / 26) = 108.3 deg. The main 1x lens would be about 69 deg. `backend/tools/measure_hfov.md` and `backend/tools/hfov.py` measure it.
 - The thermal view gets the reticle when the thermal tab is built (Step 10).
 
@@ -202,12 +202,27 @@ Magnification on the live feed, controlled like a scope in a shooter game.
 - Preset levels are set per camera in config: Pocket 3 (testing) 1x, 2x, 4x. iPhone 1x, 2x. Arducam (turret) 1x, 2x. Changes animate over 150 ms with ease-out, like a scope coming up. Never an instant jump.
 - **ADS (aim down sights):** hold to go to the ADS level (default 2x, or the next preset above the current base). Release returns to the base level. Like holding left trigger in Call of Duty.
 - **Sensitivity scales with zoom:** turn rates are divided by the current level (config multiplier, default 1.0), so the picture moves at the same speed on screen at every zoom level. This is what makes zoomed aiming controllable.
-- **Field of view follows zoom:** effective HFOV = HFOV / level. Click-to-centre, the heading tape scale and the tilt ladder all use the effective HFOV, so they stay correct when zoomed.
+- **Field of view follows zoom, on the pinhole model** (this overrides the earlier HFOV / level). Angles aren't linear across a wide lens, so:
+  - f_px = (width / 2) / tan(HFOV / 2)
+  - effective HFOV at digital level L = 2 x atan(tan(HFOV / 2) / L). 108° at 4x is 38.0°, where HFOV / L gave 27°.
+  - a point at angle a sits f_px x tan(a) from the centre, with the effective HFOV and the drawn width. 30° on the 108° lens at 970 px is 203.4 px out, where a x width / HFOV gave 270 px.
+  - The reticle stadia use it (fixing R1). Click-to-centre (Step 6) and Step 12's bearings will use it too. The maths is one pure module on each side: `frontend/src/components/lens.ts` and `effective_hfov` in `backend/app/video/zoom.py`.
+  - The heading tape and tilt ladder stay fixed-spacing scales for now. Turning them into true angle scales is a separate ticket after Step 5.
 
 **Keyboard and mouse:**
-- Hold right mouse button over the feed, or hold Z: ADS.
-- Mouse wheel over the feed, or + and -: step the base level up and down.
-- 0: back to 1x.
+- Hold right mouse button over the feed, or hold Z: ADS. Losing the window releases it.
+- Mouse wheel over the feed, or + and -: step the base level up and down. One step per wheel notch (Chrome's delta of 100). A trackpad adds up to a notch.
+- 0: back to the base level (digital 1).
+- Keys are ignored while typing in an input, and with Cmd, Ctrl or Alt (Cmd + and - zoom the browser page).
+- The browser's right-click menu is suppressed over the feed only.
+
+**S6b decisions (built):**
+- The iPhone lens is set in the macOS Video menu: the 0.5x ultra-wide. `CAMERA_LENS_BASE = 0.5`, and `CAMERA_HFOV_DEG = 108` belongs to that lens. Digital presets `CAMERA_ZOOM_PRESETS = (1, 2, 4)`, shown lens-equivalent as 0.5x, 1x, 2x (base x digital). The HUD keeps the DIGITAL / D-ZOOM wording so nobody mistakes it for optical.
+- 4x digital shows about 480 x 270 real pixels of the 1080p frame and looks soft.
+- `DigitalZoom` (`backend/app/video/zoom.py`) crops the centre and scales back to 1920 x 1080 before encoding, so every level streams 1080p. Changes animate over 150 ms (`ZOOM_TRANSITION_S`) with a cubic ease-out, 1 - (1 - t)^3. The console draws its stadia, bar and inset with the same curve, from the moment it sees the new target in state.
+- `/overview.mjpg`: the whole frame, 320 px wide (`OVERVIEW_WIDTH`), about 10 FPS (`OVERVIEW_FPS`), same origin check as `/video.mjpg`. It is only encoded while the digital level is above 1. The console opens it only while the zoom extras show.
+- Turn-rate sensitivity (rates divided by the level) and click-to-centre wait for Steps 5 and 6.
+- DESIGN.md section 4 has the zoom bar, inset, HUD row and hint placement.
 
 **Events:** zoom level changes are not logged (too noisy). ADS is not logged.
 
